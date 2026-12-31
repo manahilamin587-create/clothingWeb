@@ -54,11 +54,11 @@ All monetary values are stored and calculated on the server in **integer PKR** (
 
 ---
 
-## 4. Open Issues & Ownership
+## 4. Known Demo Boundaries & Pre-Launch Items
 
-| ID | Open Issue | Owner | Resolution Target |
+| ID | Item | Owner | Target |
 | --- | --- | --- | --- |
-| OI-01 | Local Docker runtime required to run Supabase CLI local stack (`1.5`). | Manahil Amin | Before Task 1.5 |
-| OI-02 | Replace initial labeled local placeholder images with owned/licensed photography before public portfolio publishing (`1.8`). | Manahil Amin | Before Phase 4 launch |
-| OI-03 | Confirm whether Safepay sandbox credentials will be tested alongside the local payment simulator (`3.7`). | Manahil Amin | Phase 3 (Task 3.7) |
-| OI-04 | Choose preview hosting target (e.g., Vercel + preview Supabase project) and confirm scheduled demo reset mechanism (`4.9`). | Manahil Amin | Phase 4 (Task 4.9) |
+| OI-01 | Optional local Docker runtime if running Supabase CLI offline instead of a hosted dev project. | Manahil Amin | Optional local setup |
+| OI-02 | Replace generated placeholder garment visuals with owned or licensed photography before commercial or final gallery publishing. | Manahil Amin | Pre-launch media |
+| OI-03 | Integrate a merchant-approved payment gateway sandbox and live webhook verification before accepting real online payments. | Manahil Amin | Pre-launch payments |
+| OI-04 | Provision a hosted preview deployment (e.g., Vercel + dedicated demo Supabase project) with scheduled test-data cleanup. | Manahil Amin | Public preview |

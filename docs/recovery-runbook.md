@@ -1,4 +1,4 @@
-# Loom & Petal — Backup, Recovery & Incident Runbook (Task 4.11)
+# Loom & Petal — Backup, Recovery & Incident Runbook
 
 ## 1. Emergency Checkout Pause (Zero-Deploy Incident Control)
 

@@ -51,3 +51,10 @@ next-env.d.ts
 
 # local database & media backups (never commit snapshots)
 /backups
+
+# private development taskbooks & working briefs (keep locally, never commit)
+Loom-Taskbook.md
+Loom-Taskbook.pdf
+Loom-Phase-*-Taskbook.md
+*-Taskbook.md
+*-taskbook.md
