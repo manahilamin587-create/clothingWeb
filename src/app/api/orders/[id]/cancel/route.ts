@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import {
+  createServiceRoleSupabaseClient,
+  hasServiceRoleKey,
+} from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const cancelSchema = z.object({
@@ -66,13 +70,16 @@ export async function POST(
     );
   }
 
-  // Kick outbox for cancellation notification
-  try {
-    await supabase.rpc("process_outbox_batch_tx", {
-      p_limit: 5,
-      p_simulate_failure: false,
-    });
-  } catch {}
+  // Kick outbox for cancellation notification via server-only service role (Task 5.3)
+  if (hasServiceRoleKey()) {
+    try {
+      const adminSupabase = createServiceRoleSupabaseClient();
+      await adminSupabase.rpc("process_outbox_batch_tx", {
+        p_limit: 5,
+        p_simulate_failure: false,
+      });
+    } catch {}
+  }
 
   return NextResponse.json(data, {
     status: 200,

@@ -64,6 +64,17 @@ test.describe("Phase 4 Release Quality — SEO, Health, Accessibility & Multi-Vi
   test("4.5 & T06 keyboard-only guest checkout reaches Review, exposes accessible error states, and handles 200% zoom & viewports cleanly", async ({
     page,
   }) => {
+    // Verify 390px hero garment sits inside first screen (Task 5.7 / T16) & customer language clean (Task 5.8 / T17)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const heroImgTop = await page.evaluate(() => {
+      const img = document.querySelector("section img");
+      return img ? Math.round(img.getBoundingClientRect().top) : 9999;
+    });
+    expect(heroImgTop).toBeLessThan(250);
+    const homeText = await page.locator("body").innerText();
+    expect(homeText).not.toContain("Latest Dispatch");
+
     // Verify 390px and 768px have zero horizontal scroll on storefront
     for (const vp of [
       { width: 390, height: 844 },
@@ -71,6 +82,9 @@ test.describe("Phase 4 Release Quality — SEO, Health, Accessibility & Multi-Vi
     ]) {
       await page.setViewportSize(vp);
       await page.goto("/shop");
+      const shopText = await page.locator("body").innerText();
+      expect(shopText).not.toContain("integer PKR");
+      expect(shopText).not.toContain("published styles");
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth >

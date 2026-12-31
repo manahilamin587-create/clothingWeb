@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isPublicDemoStrict, verifySameOrigin } from "@/lib/request-guard";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const contactSchema = z.object({
@@ -26,6 +27,21 @@ const contactSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Cross-origin submission rejected." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (isPublicDemoStrict()) {
+    return NextResponse.json(
+      {
+        error:
+          "Contact submissions are disabled on the public demo preview so visitor personal data is never stored.",
+      },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   let body: unknown;
   try {
     body = await request.json();

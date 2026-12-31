@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { fetchPublicStoreRules } from "@/lib/store-rules";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const rules = await fetchPublicStoreRules();
+
   return (
     <footer className="border-t border-hairline bg-cream text-ink">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-4 lg:px-8">
@@ -9,8 +12,8 @@ export function SiteFooter() {
             Loom &amp; Petal
           </p>
           <p className="mt-2 max-w-xs text-sm text-muted">
-            Fictional Lahore ready-to-wear label crafted for breathable everyday
-            dressing in cotton, lawn, cambric, and linen.
+            Fictional Lahore ready-to-wear boutique in breathable cotton, lawn,
+            cambric, and linen. All prices in PKR.
           </p>
         </div>
 
@@ -82,21 +85,23 @@ export function SiteFooter() {
 
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-plum">
-            Delivery &amp; Demo Terms
+            Delivery &amp; Demo Notice
           </h2>
           <p className="mt-3 text-sm text-muted">
-            Cash on Delivery across Lahore, Karachi, and Islamabad. PKR 250 flat
-            shipping, free on orders PKR 7,000 and above.
+            Cash on Delivery across{" "}
+            {rules.supportedCities.length > 0
+              ? rules.supportedCities.join(", ")
+              : "supported cities"}
+            . {rules.deliverySummary}.
           </p>
           <p className="mt-2 font-mono text-xs text-muted">
-            Portfolio concept · Test orders only · No real charges
+            Demo store · Test orders only · No money will be taken
           </p>
         </div>
       </div>
 
       <div className="border-t border-hairline px-4 py-4 text-center text-xs text-muted sm:px-6 lg:px-8">
-        © 2026 Loom &amp; Petal Demo Store. Built with Next.js, TypeScript &amp;
-        Tailwind CSS.
+        © 2026 Loom &amp; Petal Demo Store. Independent portfolio concept.
       </div>
     </footer>
   );

@@ -94,9 +94,24 @@ export async function POST(
 
   if (rpcRes.error) {
     const msg = rpcRes.error.message;
-    if (msg.includes("UNPAID_ONLINE_CANNOT_SHIP")) {
+    if (
+      msg.includes("UNPAID_ONLINE_CANNOT_FULFILL") ||
+      msg.includes("UNPAID_ONLINE_CANNOT_SHIP")
+    ) {
       return NextResponse.json(
-        { error: "An unpaid online order cannot be shipped." },
+        {
+          error:
+            "Unpaid online orders cannot be packed or shipped until payment is confirmed.",
+        },
+        { status: 409, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (msg.includes("EXPIRED_HOLD_CANNOT_FULFILL")) {
+      return NextResponse.json(
+        {
+          error:
+            "This expired unpaid online reservation cannot be fulfilled.",
+        },
         { status: 409, headers: { "Cache-Control": "no-store" } },
       );
     }
@@ -118,13 +133,10 @@ export async function POST(
     );
   }
 
-  // Kick outbox for dispatch/cancel notifications
+  // Kick outbox for dispatch/cancel notifications via staff-gated worker sweep
   if (payload.action === "ship" || payload.action === "cancel") {
     try {
-      await supabase.rpc("process_outbox_batch_tx", {
-        p_limit: 5,
-        p_simulate_failure: false,
-      });
+      await supabase.rpc("staff_run_worker_sweep_tx");
     } catch {}
   }
 

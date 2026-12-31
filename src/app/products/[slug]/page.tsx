@@ -5,6 +5,7 @@ import {
   fetchAllPublishedProducts,
   fetchPublishedProductBySlug,
 } from "@/lib/catalog";
+import { fetchPublicStoreRules } from "@/lib/store-rules";
 import { ProductCard } from "@/components/product-card";
 import { ProductDetailClient } from "@/components/product-detail-client";
 
@@ -57,7 +58,10 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  const allPublished = await fetchAllPublishedProducts();
+  const [allPublished, storeRules] = await Promise.all([
+    fetchAllPublishedProducts(),
+    fetchPublicStoreRules(),
+  ]);
   const related = allPublished
     .filter(
       (p) =>
@@ -135,6 +139,8 @@ export default async function ProductDetailPage({
         product={product}
         initialColor={typeof query.color === "string" ? query.color : undefined}
         initialSize={typeof query.size === "string" ? query.size : undefined}
+        deliverySummary={storeRules.deliverySummary}
+        supportedCities={storeRules.supportedCities}
       />
 
       {related.length > 0 ? (

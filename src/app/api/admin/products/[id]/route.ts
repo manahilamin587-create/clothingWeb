@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, getStaffSession } from "@/lib/auth";
@@ -160,6 +161,12 @@ export async function PATCH(
       imageUpdates: data.imageUpdates?.length ?? 0,
     },
   });
+
+  revalidatePath("/", "layout");
+  revalidatePath("/shop");
+  revalidatePath("/collections/[slug]", "page");
+  revalidatePath("/products/[slug]", "page");
+  revalidatePath("/sitemap.xml");
 
   return NextResponse.json(
     { ok: true, product: updatedProduct },

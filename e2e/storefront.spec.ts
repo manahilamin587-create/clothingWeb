@@ -57,17 +57,17 @@ test.describe("Phase 2 Storefront journeys (Tasks 2.1–2.12)", () => {
     await expect(page.getByTestId("size-btn-S")).toBeEnabled();
     await page.getByTestId("size-btn-S").click();
     await expect(page.getByTestId("variant-stock-feedback")).toContainText(
-      "LP01-SAN-S",
+      "Sand / Size S",
     );
 
     await page.getByRole("radio", { name: "Indigo" }).click();
     await expect(page.getByTestId("size-btn-S")).toBeDisabled();
     await expect(page.getByTestId("add-to-bag-btn")).toBeDisabled();
 
-    // Select Indigo M -> stock 5 -> stepper caps at 5
+    // Select Indigo M -> stock 5 -> customer-language "In stock" & stepper caps at 5
     await page.getByTestId("size-btn-M").click();
     await expect(page.getByTestId("variant-stock-feedback")).toContainText(
-      "5 in stock",
+      "In stock",
     );
     const incBtn = page.getByRole("button", { name: "Increase quantity" });
     for (let i = 0; i < 4; i += 1) {
@@ -135,7 +135,7 @@ test.describe("Phase 2 Storefront journeys (Tasks 2.1–2.12)", () => {
     await expect(page).toHaveURL(/\/cart$/);
 
     // Refresh survives with exact SKU, qty 2, subtotal 6,400, total 6,650
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("cart-line-LP01-IND-M")).toBeVisible();
     await expect(page.getByTestId("line-qty-LP01-IND-M")).toHaveText("2");
     await expect(page.getByTestId("quote-subtotal")).toHaveText("PKR 6,400");

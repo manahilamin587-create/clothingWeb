@@ -19,11 +19,11 @@ test.describe("Phase 1 & 2 core storefront shell and route guards", () => {
     );
     expect(homeOverflow).toBe(false);
 
-    // Click primary Shop now CTA -> Page 1 shows 12 styles, Page 2 shows 11 (total 23; LP23 draft hidden)
-    await page.getByRole("link", { name: /shop now/i }).click();
+    // Click primary Shop the collection CTA -> Page 1 shows 12 products, Page 2 shows 11 (total 23; LP23 draft hidden)
+    await page.getByRole("link", { name: /shop the collection/i }).click();
     await expect(page).toHaveURL(/\/shop$/);
     await expect(page.getByTestId("catalog-count")).toContainText(
-      "23 published styles",
+      "23 products",
     );
     await expect(page.getByTestId("product-card")).toHaveCount(12);
     await expect(page.getByText("Rida Summer Pants")).toHaveCount(0);
@@ -70,7 +70,7 @@ test.describe("Phase 1 & 2 core storefront shell and route guards", () => {
     await searchInput.press("Enter");
     await expect(page).toHaveURL(/\/shop\?q=noor/);
     await expect(page.getByTestId("catalog-count")).toContainText(
-      "1 published style",
+      "1 product",
     );
     await expect(page.getByText("Noor Cotton Kurta")).toBeVisible();
   });

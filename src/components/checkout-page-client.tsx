@@ -17,11 +17,63 @@ interface FieldErrors {
   city?: string;
 }
 
+const ATTEMPT_STORAGE_KEY = "loom_checkout_attempt_v1";
+
+interface PersistedAttempt {
+  attemptKey: string;
+  uncertain: boolean;
+  step: CheckoutStep;
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  shippingAddress: string;
+  cityInput: string;
+  promoInput: string;
+  paymentMethod: "cod" | "online_sim";
+}
+
 function createAttemptKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `chk_${crypto.randomUUID()}`;
   }
   return `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function readPersistedAttempt(): PersistedAttempt | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(ATTEMPT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedAttempt>;
+    if (!parsed.attemptKey || parsed.attemptKey.length < 6) return null;
+    return {
+      attemptKey: parsed.attemptKey,
+      uncertain: Boolean(parsed.uncertain),
+      step: parsed.step === "review" ? "review" : "details",
+      buyerName: parsed.buyerName ?? "",
+      buyerEmail: parsed.buyerEmail ?? "",
+      buyerPhone: parsed.buyerPhone ?? "",
+      shippingAddress: parsed.shippingAddress ?? "",
+      cityInput: parsed.cityInput ?? "Lahore",
+      promoInput: parsed.promoInput ?? "",
+      paymentMethod: parsed.paymentMethod === "online_sim" ? "online_sim" : "cod",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedAttempt(state: PersistedAttempt | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (!state) {
+      window.sessionStorage.removeItem(ATTEMPT_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(state));
+    }
+  } catch {
+    // Ignore restricted storage environments
+  }
 }
 
 export function CheckoutPageClient() {
@@ -51,15 +103,113 @@ export function CheckoutPageClient() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [sessionReady, setSessionReady] = useState<boolean>(true);
+  const [sessionWarning, setSessionWarning] = useState<string>("");
+  const [uncertainAttempt, setUncertainAttempt] = useState<boolean>(false);
 
   const attemptKeyRef = useRef<string>(createAttemptKey());
+  const inFlightRef = useRef<boolean>(false);
 
   useEffect(() => {
     void refreshQuote();
   }, [refreshQuote]);
 
+  // Hydrate any persisted in-flight/reviewed attempt across refresh or reconnect (Task 5.2 / T11)
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = readPersistedAttempt();
+      if (!saved) return;
+      attemptKeyRef.current = saved.attemptKey;
+      setBuyerName(saved.buyerName);
+      setBuyerEmail(saved.buyerEmail);
+      setBuyerPhone(saved.buyerPhone);
+      setShippingAddress(saved.shippingAddress);
+      setCityInput(saved.cityInput);
+      if (saved.promoInput) setPromoInput(saved.promoInput);
+      setPaymentMethod(saved.paymentMethod);
+      setUncertainAttempt(saved.uncertain);
+      if (saved.step === "review") {
+        setStep("review");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Establish and confirm stable HttpOnly guest session BEFORE order submission
+  useEffect(() => {
+    let active = true;
+    async function ensureSession() {
+      try {
+        const first = await fetch("/api/checkout/session", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const firstData = (await first.json()) as {
+          mode?: string;
+          confirmed?: boolean;
+        };
+        if (!active) return;
+        if (firstData.confirmed) {
+          setSessionReady(true);
+          setSessionWarning("");
+          return;
+        }
+        // Second check confirms browser actually retained the HttpOnly cookie
+        const second = await fetch("/api/checkout/session", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const secondData = (await second.json()) as { confirmed?: boolean };
+        if (!active) return;
+        if (secondData.confirmed) {
+          setSessionReady(true);
+          setSessionWarning("");
+        } else {
+          setSessionReady(false);
+          setSessionWarning(
+            "Your browser is blocking checkout cookies. Enable cookies and reload this page to place an order safely — your bag is preserved.",
+          );
+        }
+      } catch {
+        if (!active) return;
+        setSessionReady(false);
+        setSessionWarning(
+          "Could not verify your checkout session. Check your connection and reload to retry safely.",
+        );
+      }
+    }
+    void ensureSession();
+    return () => {
+      active = false;
+    };
+  }, [isSignedIn]);
+
+  const persistAttemptState = (overrides: Partial<PersistedAttempt> = {}) => {
+    writePersistedAttempt({
+      attemptKey: attemptKeyRef.current,
+      uncertain: overrides.uncertain ?? uncertainAttempt,
+      step: overrides.step ?? step,
+      buyerName,
+      buyerEmail,
+      buyerPhone,
+      shippingAddress,
+      cityInput,
+      promoInput,
+      paymentMethod,
+      ...overrides,
+    });
+  };
+
   const resetAttemptKey = () => {
+    if (uncertainAttempt) return; // Never discard an unresolved submission silently
     attemptKeyRef.current = createAttemptKey();
+    writePersistedAttempt(null);
   };
 
   const validateDetails = (): FieldErrors => {
@@ -117,7 +267,10 @@ export function CheckoutPageClient() {
       );
       return;
     }
-    resetAttemptKey();
+    if (!uncertainAttempt) {
+      attemptKeyRef.current = createAttemptKey();
+    }
+    persistAttemptState({ step: "review", cityInput: matchedCity });
     setStep("review");
   };
 
@@ -128,18 +281,29 @@ export function CheckoutPageClient() {
   };
 
   const handlePlaceOrder = async () => {
-    if (!quote || items.length === 0) return;
+    if (!quote || items.length === 0 || inFlightRef.current) return;
+    if (!sessionReady) {
+      setFormError(
+        sessionWarning ||
+          "Checkout session is not confirmed yet. Enable cookies and try again.",
+      );
+      return;
+    }
     if (!acceptedTerms) {
       setFormError("Please confirm you understand this is a demo test order.");
       return;
     }
 
+    inFlightRef.current = true;
     setSubmitting(true);
     setFormError("");
+    setUncertainAttempt(true);
+    persistAttemptState({ step: "review", uncertain: true });
 
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           attemptKey: attemptKeyRef.current,
@@ -174,18 +338,31 @@ export function CheckoutPageClient() {
         setFormError(
           data.error ?? "Unable to place order. Your bag has been preserved.",
         );
-        if (res.status === 409) {
-          // Stale quote / expired coupon / stock conflict -> refresh review & keep bag intact
-          resetAttemptKey();
-          await refreshQuote({
-            city: cityInput.trim(),
-            couponCode: promoInput.trim(),
-          });
+        // Definitive pre-commit rejection: safe to resolve uncertainty & allow edits
+        if (
+          res.status === 422 ||
+          res.status === 409 ||
+          res.status === 503 ||
+          res.status === 428
+        ) {
+          setUncertainAttempt(false);
+          if (res.status === 409) {
+            attemptKeyRef.current = createAttemptKey();
+            writePersistedAttempt(null);
+            await refreshQuote({
+              city: cityInput.trim(),
+              couponCode: promoInput.trim(),
+            });
+          } else {
+            persistAttemptState({ uncertain: false });
+          }
         }
         return;
       }
 
-      // Order committed! Clear bag and route to simulated payment or persistent tracking/confirmation
+      // Order confirmed! Clear persisted attempt and bag ONLY after confirmed success
+      setUncertainAttempt(false);
+      writePersistedAttempt(null);
       await clearBag();
 
       if (data.paymentRedirectUrl && data.providerRef) {
@@ -199,15 +376,22 @@ export function CheckoutPageClient() {
 
       if (data.trackingUrl) {
         router.push(`${data.trackingUrl}?confirmed=1`);
-      } else {
+      } else if (isSignedIn) {
         router.push("/account/orders");
+      } else {
+        setFormError(
+          `Order ${data.orderNumber ?? ""} was confirmed, but no tracking link was returned. Please retry to recover your tracking page.`,
+        );
       }
     } catch {
-      // Network failure: keep the SAME attemptKey so retrying is 100% idempotent!
+      // Network failure / dropped response: keep SAME attemptKey & uncertain flag so retry recovers!
+      setUncertainAttempt(true);
+      persistAttemptState({ step: "review", uncertain: true });
       setFormError(
-        "Connection interrupted. Tap Place Order again to safely retry without duplicating your order.",
+        "Connection interrupted before confirmation arrived. Tap Place Order again to check and safely recover your order without creating a duplicate.",
       );
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -257,6 +441,28 @@ export function CheckoutPageClient() {
           ) : null}
         </div>
       </div>
+
+      {sessionWarning ? (
+        <div
+          role="alert"
+          data-testid="checkout-session-warning"
+          className="rounded-xl border border-alert/40 bg-alert/10 px-4 py-3 text-sm font-medium text-alert"
+        >
+          {sessionWarning}
+        </div>
+      ) : null}
+
+      {uncertainAttempt && !submitting ? (
+        <div
+          role="status"
+          data-testid="checkout-recovery-banner"
+          className="rounded-xl border border-plum/40 bg-blush/80 px-4 py-3 text-sm text-ink"
+        >
+          <strong>Previous submission status is uncertain.</strong> Tap{" "}
+          <strong>Check &amp; Complete Order</strong> below before making edits so
+          we can recover your confirmation without placing a duplicate order.
+        </div>
+      ) : null}
 
       {formError ? (
         <div
@@ -469,15 +675,12 @@ export function CheckoutPageClient() {
                   />
                   <div>
                     <p className="text-sm font-semibold text-ink">
-                      Simulated Online Payment{" "}
-                      <span className="ml-1 rounded bg-plum px-1.5 py-0.5 font-mono text-[10px] uppercase text-ivory">
-                        Test Mode
-                      </span>
+                      Try a test payment · No money will be taken
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
-                      Exercises server-verified success, decline, cancel, and
-                      timeout flows with a 15-minute stock hold. Never collects
-                      real card details.
+                      Preview approved, declined, cancelled, and timed-out test
+                      payments with a 15-minute stock hold. Never collects real
+                      card details.
                     </p>
                   </div>
                 </label>
@@ -529,7 +732,7 @@ export function CheckoutPageClient() {
                   <p className="mt-1 text-sm text-muted">
                     {paymentMethod === "cod"
                       ? `Cash on Delivery — ${formatPkr(quote?.totalPkr ?? 0)} due on delivery`
-                      : "Simulated Online Payment (Test Mode — no real charge)"}
+                      : "Try a test payment · No money will be taken"}
                   </p>
                 </div>
                 <button
@@ -621,9 +824,11 @@ export function CheckoutPageClient() {
               >
                 {submitting
                   ? "Placing order..."
-                  : paymentMethod === "cod"
-                    ? `Place COD Order · ${formatPkr(quote?.totalPkr ?? 0)}`
-                    : `Continue to Simulated Payment · ${formatPkr(quote?.totalPkr ?? 0)}`}
+                  : uncertainAttempt
+                    ? `Check & Complete Order · ${formatPkr(quote?.totalPkr ?? 0)}`
+                    : paymentMethod === "cod"
+                      ? `Place COD Order · ${formatPkr(quote?.totalPkr ?? 0)}`
+                      : `Try Test Payment · ${formatPkr(quote?.totalPkr ?? 0)}`}
               </button>
             </div>
           )}
@@ -633,7 +838,7 @@ export function CheckoutPageClient() {
         <aside className="lg:col-span-5">
           <div className="lg:sticky lg:top-24 space-y-4 rounded-2xl border border-hairline bg-cream p-5 sm:p-6">
             <h2 className="font-serif text-2xl font-semibold text-ink">
-              Server Quote Summary
+              Order summary
             </h2>
 
             <form onSubmit={handleApplyPromo} className="space-y-1.5">
@@ -708,8 +913,14 @@ export function CheckoutPageClient() {
             ) : null}
 
             <p className="text-xs text-muted">
-              Demo prices include any tax. Flat PKR 250 delivery below PKR
-              7,000; free at PKR 7,000 or more.
+              All prices in PKR (demo store · test orders only).{" "}
+              {quote
+                ? quote.freeShippingThresholdPkr > 0
+                  ? quote.deliveryFeePkr === 0
+                    ? `Free delivery applies on orders of ${formatPkr(quote.freeShippingThresholdPkr)} or more.`
+                    : `Delivery fee is ${formatPkr(quote.deliveryFeePkr)} below ${formatPkr(quote.freeShippingThresholdPkr)}; free at ${formatPkr(quote.freeShippingThresholdPkr)}+.`
+                  : "Free delivery applies."
+                : "Delivery calculated at checkout."}
             </p>
           </div>
         </aside>

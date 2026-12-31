@@ -1,6 +1,8 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, getStaffSession } from "@/lib/auth";
+import { isPublicDemoStrict } from "@/lib/request-guard";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const stockAdjustSchema = z.object({
@@ -11,6 +13,12 @@ const stockAdjustSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (isPublicDemoStrict()) {
+    return NextResponse.json(
+      { error: "Staff stock edits are disabled on the public demo preview." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -97,6 +105,10 @@ export async function POST(request: Request) {
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );
   }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/shop");
+  revalidatePath("/products/[slug]", "page");
 
   return NextResponse.json(
     { sku: updated.sku, stock: updated.stock, actorRole: staff.role },

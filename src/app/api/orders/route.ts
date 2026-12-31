@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import {
   computeCheckoutFingerprint,
   generateTrackingToken,
+  getExistingGuestSessionId,
   getOrCreateGuestSessionId,
   GUEST_SESSION_COOKIE,
 } from "@/lib/checkout-security";
@@ -12,11 +13,15 @@ import { SUPPORTED_DEMO_CITIES } from "@/lib/pricing";
 import {
   checkRateLimit,
   getClientIp,
+  isApprovedPublicDemoIdentity,
   isPublicDemoStrict,
-  isSyntheticDemoEmail,
   verifySameOrigin,
 } from "@/lib/request-guard";
-import { fetchStoreSettings } from "@/lib/store-settings";
+import { fetchStoreSettingsStrict } from "@/lib/store-settings";
+import {
+  createServiceRoleSupabaseClient,
+  hasServiceRoleKey,
+} from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const placeOrderSchema = z.object({
@@ -104,6 +109,26 @@ function mapDbErrorToResponse(message: string) {
       { status: 409, headers: { "Cache-Control": "no-store" } },
     );
   }
+  if (message.includes("GUEST_SESSION_REQUIRED:")) {
+    return NextResponse.json(
+      {
+        code: "SESSION_REQUIRED",
+        error:
+          "Your checkout session could not be confirmed. Enable cookies and try placing your order again — your bag is safe.",
+      },
+      { status: 428, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (message.includes("CHECKOUT_PAUSED:")) {
+    return NextResponse.json(
+      {
+        code: "CHECKOUT_PAUSED",
+        error:
+          "Checkout is temporarily paused for maintenance. Your bag has been preserved.",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (message.includes("ATTEMPT_CONFLICT:")) {
     return NextResponse.json(
       {
@@ -143,7 +168,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const settings = await fetchStoreSettings();
+  const settingsRes = await fetchStoreSettingsStrict();
+  if (!settingsRes.ok) {
+    return NextResponse.json(
+      {
+        code: "SETTINGS_UNAVAILABLE",
+        error:
+          "Store availability could not be confirmed right now. Your bag has been preserved — please try again shortly.",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const settings = settingsRes.settings;
   if (settings.checkout_paused) {
     return NextResponse.json(
       {
@@ -184,14 +220,14 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
-  if (isPublicDemoStrict() && !isSyntheticDemoEmail(data.buyerEmail)) {
+  if (isPublicDemoStrict() && !isApprovedPublicDemoIdentity(data)) {
     return NextResponse.json(
       {
         code: "PUBLIC_DEMO_SYNTHETIC_ONLY",
         error:
-          "Public demo mode does not collect personal emails. Use a synthetic demo address such as demo-buyer@loomdemo.test.",
+          "Public demo mode does not accept personal contact or address data. Use the built-in sample demo buyer details instead.",
         fieldErrors: {
-          buyerEmail: "Use a synthetic address ending in @loomdemo.test.",
+          buyerEmail: "Use the fixed sample demo identity on the public preview.",
         },
       },
       { status: 422, headers: { "Cache-Control": "no-store" } },
@@ -215,8 +251,36 @@ export async function POST(request: Request) {
   }
 
   const user = await getCurrentUser();
-  const guestSession = user ? null : await getOrCreateGuestSessionId();
-  const scopeKey = user ? `user:${user.id}` : `guest:${guestSession!.sessionId}`;
+  let guestSessionId: string | null = null;
+
+  if (!user) {
+    guestSessionId = await getExistingGuestSessionId();
+    if (!guestSessionId) {
+      // Establish cookie now without committing an unrecoverable first order!
+      const fresh = await getOrCreateGuestSessionId();
+      const isHttps =
+        request.headers.get("x-forwarded-proto") === "https" ||
+        request.url.startsWith("https://");
+      const sessionResp = NextResponse.json(
+        {
+          code: "SESSION_REQUIRED",
+          error:
+            "Your browser checkout session was initialized. Please ensure cookies are enabled and tap Place Order again — your bag has been preserved.",
+        },
+        { status: 428, headers: { "Cache-Control": "no-store" } },
+      );
+      sessionResp.cookies.set(GUEST_SESSION_COOKIE, fresh.sessionId, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isHttps,
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+      return sessionResp;
+    }
+  }
+
+  const scopeKey = user ? `user:${user.id}` : `guest:${guestSessionId!}`;
 
   const fingerprint = computeCheckoutFingerprint({
     items: data.items,
@@ -248,7 +312,7 @@ export async function POST(request: Request) {
       p_payment_method: data.paymentMethod,
       p_expected_total_pkr: data.expectedTotalPkr ?? null,
       p_tracking_token_digest: digest,
-      p_guest_session_id: guestSession?.sessionId ?? null,
+      p_guest_session_id: guestSessionId,
     },
   );
 
@@ -272,15 +336,16 @@ export async function POST(request: Request) {
     providerRef: string | null;
   };
 
-  // Post-commit best-effort outbox worker kick (order survives even if skipped/stopped — Task 3.6)
-  if (!committed.replayed && !data.skipOutboxKick) {
+  // Post-commit best-effort outbox worker kick via server-only service role (Task 5.3)
+  if (!committed.replayed && !data.skipOutboxKick && hasServiceRoleKey()) {
     try {
-      await supabase.rpc("process_outbox_batch_tx", {
+      const adminSupabase = createServiceRoleSupabaseClient();
+      await adminSupabase.rpc("process_outbox_batch_tx", {
         p_limit: 5,
         p_simulate_failure: false,
       });
     } catch {
-      // Outbox job remains safely pending in DB for retry worker
+      // Outbox job remains safely pending in DB for scheduled worker sweep
     }
   }
 
@@ -293,29 +358,16 @@ export async function POST(request: Request) {
     }).redirectUrl;
   }
 
+  // Return authorized trackingToken/trackingUrl on BOTH initial commit AND exact authorized replay!
+  // (Different browsers have a different HttpOnly guest session and can never hit this replay path.)
   const status = committed.replayed ? 200 : 201;
-  const response = NextResponse.json(
+  return NextResponse.json(
     {
       ...committed,
-      trackingToken: committed.replayed ? null : rawToken,
-      trackingUrl: committed.replayed ? null : `/track/${rawToken}`,
+      trackingToken: rawToken,
+      trackingUrl: `/track/${rawToken}`,
       paymentRedirectUrl,
     },
     { status, headers: { "Cache-Control": "no-store" } },
   );
-
-  if (guestSession?.isNew) {
-    const isHttps =
-      request.headers.get("x-forwarded-proto") === "https" ||
-      request.url.startsWith("https://");
-    response.cookies.set(GUEST_SESSION_COOKIE, guestSession.sessionId, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isHttps,
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-  }
-
-  return response;
 }

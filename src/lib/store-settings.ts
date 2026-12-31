@@ -14,18 +14,31 @@ export interface StoreSettings {
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   id: "default",
-  announcement_bar: "Demo Store · Test Orders Only · Free delivery PKR 7,000+",
-  hero_kicker: "Lahore Ready-to-Wear · Collection 01",
+  announcement_bar: "Demo store · Test orders only",
+  hero_kicker: "Lahore Ready-to-Wear",
   hero_title: "The Summer Loom",
   hero_subtitle: "Cut for quiet warmth.",
-  hero_body:
-    "Small-batch kurtas, two-piece sets, shirts, and tailored trousers woven in breathable cotton, lawn, cambric, and linen. Sized clearly from S to L with per-size stock and straightforward cash on delivery.",
+  hero_body: "Light cotton kurtas and matching sets for warmer days.",
   checkout_paused: false,
   checkout_pause_reason: "",
   updated_at: "2026-01-01T00:00:00.000Z",
 };
 
+/**
+ * Display-safe settings loader for storefront copy.
+ */
 export async function fetchStoreSettings(): Promise<StoreSettings> {
+  const strict = await fetchStoreSettingsStrict();
+  return strict.ok ? strict.settings : DEFAULT_STORE_SETTINGS;
+}
+
+/**
+ * Fail-closed settings loader for checkout and order write boundaries (Task 5.5).
+ * Never silently falls back to checkout_paused = false if settings cannot be loaded.
+ */
+export async function fetchStoreSettingsStrict(): Promise<
+  { ok: true; settings: StoreSettings } | { ok: false; error: string }
+> {
   try {
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase
@@ -37,10 +50,17 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
       .maybeSingle();
 
     if (error || !data) {
-      return DEFAULT_STORE_SETTINGS;
+      return {
+        ok: false,
+        error: "Store operational settings could not be verified.",
+      };
     }
-    return data as StoreSettings;
+
+    return { ok: true, settings: data as StoreSettings };
   } catch {
-    return DEFAULT_STORE_SETTINGS;
+    return {
+      ok: false,
+      error: "Store operational settings are temporarily unreachable.",
+    };
   }
 }

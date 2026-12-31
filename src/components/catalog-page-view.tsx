@@ -77,8 +77,8 @@ export async function CatalogPageView({
             data-testid="catalog-count"
             className="font-mono text-xs text-muted"
           >
-            {result.totalItems} published{" "}
-            {result.totalItems === 1 ? "style" : "styles"}
+            {result.totalItems}{" "}
+            {result.totalItems === 1 ? "product" : "products"}
             {result.totalPages > 1
               ? ` · Page ${result.page} of ${result.totalPages}`
               : ""}

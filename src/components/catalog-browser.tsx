@@ -387,9 +387,9 @@ export function CatalogControls({
             </div>
           </div>
           <p className="mt-3 text-xs text-muted">
-            Tip: Color, size, and in-stock filters match on the exact same
-            variant SKU ({totalItems} matching{" "}
-            {totalItems === 1 ? "style" : "styles"}).
+            Color, size, and availability filters match the exact selected size
+            and color ({totalItems}{" "}
+            {totalItems === 1 ? "product" : "products"} matched).
           </p>
         </div>
       ) : null}
@@ -450,8 +450,8 @@ export function CatalogPagination({
       className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6"
     >
       <p className="font-mono text-xs text-muted">
-        Page {page} of {totalPages} · {totalItems} published{" "}
-        {totalItems === 1 ? "style" : "styles"}
+        Page {page} of {totalPages} · {totalItems}{" "}
+        {totalItems === 1 ? "product" : "products"}
       </p>
 
       <div className="flex items-center gap-2">

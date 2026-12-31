@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, getStaffSession } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/request-guard";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Cross-origin worker trigger rejected." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -19,26 +27,17 @@ export async function POST() {
   }
 
   const supabase = await createServerSupabaseClient();
-  const [outboxRes, holdsRes] = await Promise.all([
-    supabase.rpc("process_outbox_batch_tx", {
-      p_limit: 50,
-      p_simulate_failure: false,
-    }),
-    supabase.rpc("release_expired_holds_tx"),
-  ]);
+  const { data, error } = await supabase.rpc("staff_run_worker_sweep_tx");
 
-  if (outboxRes.error || holdsRes.error) {
+  if (error || !data) {
     return NextResponse.json(
       { error: "Background worker sweep failed." },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );
   }
 
-  return NextResponse.json(
-    {
-      outbox: outboxRes.data,
-      releasedExpiredHolds: holdsRes.data,
-    },
-    { status: 200, headers: { "Cache-Control": "no-store" } },
-  );
+  return NextResponse.json(data, {
+    status: 200,
+    headers: { "Cache-Control": "no-store" },
+  });
 }

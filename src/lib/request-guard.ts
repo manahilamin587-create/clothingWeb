@@ -43,8 +43,33 @@ export function checkRateLimit(
   return { allowed: true, remaining: Math.max(0, limit - timestamps.length) };
 }
 
+export const PUBLIC_DEMO_BUYER = {
+  buyerName: "Amina Demo",
+  buyerEmail: "demo-buyer@loomdemo.test",
+  buyerPhone: "0300-0000000",
+  shippingAddress: "House 10, Sample Street, Gulberg III",
+  city: "Lahore",
+} as const;
+
 export function isPublicDemoStrict(): boolean {
   return process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT === "true";
+}
+
+export function isApprovedPublicDemoIdentity(input: {
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  shippingAddress: string;
+}): boolean {
+  return (
+    input.buyerName.trim().toLowerCase() ===
+      PUBLIC_DEMO_BUYER.buyerName.toLowerCase() &&
+    input.buyerEmail.trim().toLowerCase() ===
+      PUBLIC_DEMO_BUYER.buyerEmail.toLowerCase() &&
+    input.buyerPhone.trim() === PUBLIC_DEMO_BUYER.buyerPhone &&
+    input.shippingAddress.trim().toLowerCase() ===
+      PUBLIC_DEMO_BUYER.shippingAddress.toLowerCase()
+  );
 }
 
 export function isSyntheticDemoEmail(email: string): boolean {

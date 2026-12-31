@@ -37,8 +37,6 @@ export function PaymentSimulatorClient({
         body: JSON.stringify({
           providerRef,
           outcome,
-          amountPkr,
-          currency: "PKR",
         }),
       });
       const data = (await res.json()) as {

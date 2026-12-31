@@ -15,12 +15,16 @@ interface ProductDetailClientProps {
   product: CatalogProduct;
   initialColor?: string;
   initialSize?: string;
+  deliverySummary?: string;
+  supportedCities?: string[];
 }
 
 export function ProductDetailClient({
   product,
   initialColor,
   initialSize,
+  deliverySummary = "Delivery calculated at checkout",
+  supportedCities = [],
 }: ProductDetailClientProps) {
   const router = useRouter();
   const { addToBag } = useStore();
@@ -312,7 +316,7 @@ export function ProductDetailClient({
               })}
             </div>
 
-            {/* Live stock & selection summary */}
+            {/* Live stock & selection summary in customer language (Task 5.8) */}
             <div className="mt-3 min-h-6 text-xs" aria-live="polite">
               {selectedVariant ? (
                 <p
@@ -321,17 +325,24 @@ export function ProductDetailClient({
                     selectedVariant.stock <= 2 ? "text-alert" : "text-available"
                   }`}
                 >
-                  ● {selectedVariant.stock} in stock · Selected:{" "}
-                  {selectedVariant.color} / {selectedVariant.size} ·{" "}
-                  <span className="font-mono">{selectedVariant.sku}</span>
+                  ●{" "}
+                  {selectedVariant.stock <= 0
+                    ? "Sold out"
+                    : selectedVariant.stock <= 2
+                      ? `Only ${selectedVariant.stock} left`
+                      : "In stock"}{" "}
+                  · {selectedVariant.color} / Size {selectedVariant.size}
                 </p>
               ) : allSoldOut ? (
-                <p className="font-medium text-alert">
-                  All sizes in this style are currently sold out.
+                <p
+                  data-testid="variant-stock-feedback"
+                  className="font-medium text-alert"
+                >
+                  Sold out across all sizes.
                 </p>
               ) : (
                 <p className="text-muted">
-                  Choose an available size to see stock and add to bag.
+                  Choose an available size to see availability and add to bag.
                 </p>
               )}
             </div>
@@ -389,14 +400,20 @@ export function ProductDetailClient({
             />
           </div>
 
-          {/* Delivery & returns summary near Add to bag (Task 2.7) */}
-          <div className="rounded-xl border border-hairline bg-blush/65 p-4 text-xs leading-relaxed text-ink">
+          {/* Dynamic delivery & returns summary near Add to bag (Tasks 2.7 & 5.5) */}
+          <div
+            data-testid="pdp-delivery-summary"
+            className="rounded-xl border border-hairline bg-blush/65 p-4 text-xs leading-relaxed text-ink"
+          >
             <p className="font-semibold">
-              Estimated delivery: 1–4 business days (Lahore, Karachi &amp; Islamabad)
+              {deliverySummary}
+              {supportedCities.length > 0
+                ? ` (${supportedCities.join(", ")})`
+                : ""}
             </p>
             <p className="mt-1 text-muted">
-              Flat PKR 250 shipping below PKR 7,000 · Free shipping at PKR 7,000+.
-              Cash on Delivery available without an account.{" "}
+              Cash on Delivery available without an account · Demo store, test
+              orders only.{" "}
               <Link href="/returns" className="font-semibold text-plum underline">
                 7-day demo returns
               </Link>

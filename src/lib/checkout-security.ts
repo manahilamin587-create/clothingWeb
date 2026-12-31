@@ -4,9 +4,15 @@ import { cookies } from "next/headers";
 export const GUEST_SESSION_COOKIE = "loom_guest_sid";
 
 function getSigningSecret(): string {
-  return (
-    process.env.TRACKING_TOKEN_SECRET ??
-    "local-dev-only-change-before-production-32bytes"
+  const configured = process.env.TRACKING_TOKEN_SECRET?.trim();
+  if (configured && configured.length >= 24) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "test") {
+    return "vitest-only-deterministic-signing-secret-32b";
+  }
+  throw new Error(
+    "Missing server-only TRACKING_TOKEN_SECRET (min 24 chars). Set it in environment settings.",
   );
 }
 
@@ -48,13 +54,21 @@ export function computeCheckoutFingerprint(input: {
   return sha256Hex(canonical);
 }
 
+export async function getExistingGuestSessionId(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const existing = cookieStore.get(GUEST_SESSION_COOKIE)?.value;
+  if (existing && /^[a-f0-9]{32,64}$/i.test(existing)) {
+    return existing.toLowerCase();
+  }
+  return null;
+}
+
 export async function getOrCreateGuestSessionId(): Promise<{
   sessionId: string;
   isNew: boolean;
 }> {
-  const cookieStore = await cookies();
-  const existing = cookieStore.get(GUEST_SESSION_COOKIE)?.value;
-  if (existing && /^[a-f0-9]{32,64}$/i.test(existing)) {
+  const existing = await getExistingGuestSessionId();
+  if (existing) {
     return { sessionId: existing, isNew: false };
   }
   return {

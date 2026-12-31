@@ -78,18 +78,28 @@ async function AdminOrdersContent({
     query = query.lte("created_at", `${toDate}T23:59:59.999Z`);
   }
 
-  const [{ data: orders }, { count: pendingOutboxCount }, { count: openReturnsCount }] =
-    await Promise.all([
-      query,
-      supabase
-        .from("notification_outbox")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending"),
-      supabase
-        .from("returns")
-        .select("id", { count: "exact", head: true })
-        .in("status", ["requested", "approved"]),
-    ]);
+  const [
+    { data: orders },
+    { count: pendingOutboxCount },
+    { count: openReturnsCount },
+    { data: lastSweep },
+  ] = await Promise.all([
+    query,
+    supabase
+      .from("notification_outbox")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("returns")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["requested", "approved"]),
+    supabase
+      .from("worker_runs")
+      .select("run_type, status, outbox_sent, holds_released, finished_at")
+      .order("finished_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   const orderList = orders ?? [];
 
@@ -119,6 +129,18 @@ async function AdminOrdersContent({
             </Link>
           </div>
           <AdminOutboxRunner pendingOutboxCount={pendingOutboxCount ?? 0} />
+          {lastSweep ? (
+            <p className="font-mono text-[11px] text-muted">
+              Last sweep ({lastSweep.run_type}): {lastSweep.status.toUpperCase()} ·{" "}
+              {lastSweep.outbox_sent} sent · {lastSweep.holds_released} holds released ·{" "}
+              {new Date(lastSweep.finished_at).toLocaleString("en-PK", {
+                timeZone: "Asia/Karachi",
+                dateStyle: "short",
+                timeStyle: "short",
+              })}{" "}
+              PKT
+            </p>
+          ) : null}
         </div>
       </div>
 

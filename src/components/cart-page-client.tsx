@@ -450,7 +450,7 @@ export function CartPageClient() {
                   </div>
 
                   <div className="flex justify-between border-t border-hairline pt-3 text-base font-bold text-ink">
-                    <dt>Total (Server Quote)</dt>
+                    <dt>Total</dt>
                     <dd data-testid="quote-total" className="text-plum">
                       {formatPkr(quote.totalPkr)}
                     </dd>

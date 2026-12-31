@@ -1,7 +1,8 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, getStaffSession } from "@/lib/auth";
-import { verifySameOrigin } from "@/lib/request-guard";
+import { isPublicDemoStrict, verifySameOrigin } from "@/lib/request-guard";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const settingsActionSchema = z.discriminatedUnion("kind", [
@@ -39,6 +40,12 @@ const settingsActionSchema = z.discriminatedUnion("kind", [
 ]);
 
 export async function PATCH(request: Request) {
+  if (isPublicDemoStrict()) {
+    return NextResponse.json(
+      { error: "Staff edits are disabled on the public demo preview." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (!verifySameOrigin(request)) {
     return NextResponse.json(
       { error: "Cross-origin mutation rejected." },
@@ -117,6 +124,11 @@ export async function PATCH(request: Request) {
       },
     });
 
+    revalidateTag("store-rules", "max");
+    revalidatePath("/", "layout");
+    revalidatePath("/shipping");
+    revalidatePath("/products/[slug]", "page");
+
     return NextResponse.json(
       { ok: true, rule },
       { status: 200, headers: { "Cache-Control": "no-store" } },
@@ -160,6 +172,10 @@ export async function PATCH(request: Request) {
       },
     });
 
+    revalidateTag("store-rules", "max");
+    revalidatePath("/", "layout");
+    revalidatePath("/shop");
+
     return NextResponse.json(
       { ok: true, coupon },
       { status: 200, headers: { "Cache-Control": "no-store" } },
@@ -202,6 +218,8 @@ export async function PATCH(request: Request) {
       heroTitle: settings.hero_title,
     },
   });
+
+  revalidatePath("/", "layout");
 
   return NextResponse.json(
     { ok: true, settings },

@@ -1,27 +1,49 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isSimulatorAllowed } from "@/lib/checkout-security";
+import { getCurrentUser, getStaffSession } from "@/lib/auth";
+import {
+  getExistingGuestSessionId,
+  isSimulatorAllowed,
+} from "@/lib/checkout-security";
 import { simulatorPaymentAdapter } from "@/lib/payments";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { verifySameOrigin } from "@/lib/request-guard";
+import {
+  createServiceRoleSupabaseClient,
+  hasServiceRoleKey,
+} from "@/lib/supabase/admin";
 
 const simulatorTriggerSchema = z.object({
   providerRef: z.string().trim().min(6).max(120),
   outcome: z.enum(["succeeded", "declined", "cancelled", "timed_out"]),
-  amountPkr: z.number().int().nonnegative(),
-  currency: z.string().trim().min(3).max(6).default("PKR"),
   eventId: z.string().trim().min(6).max(120).optional(),
 });
 
 /**
- * Isolated local/demo server-side payment simulator trigger (Task 3.7).
- * Produces a cryptographically signed event and executes the exact same
- * verification + transaction path as a real provider webhook.
+ * Isolated local/demo server-side payment simulator trigger (Tasks 3.7 & 5.3).
+ * - Disabled outside approved test/demo environments.
+ * - Binds action ownership to the current guest session, authenticated buyer, or staff.
+ * - Derives amount & currency strictly from the stored order (never trusts browser totals).
+ * - Executes payment mutation via the server-only service role after HMAC verification.
  */
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Cross-origin payment request rejected." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   if (!isSimulatorAllowed()) {
     return NextResponse.json(
-      { error: "Payment simulator is disabled in production." },
+      { error: "Payment simulator is disabled outside approved demo environments." },
       { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Trusted payment simulator backend credentials are not configured." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 
@@ -43,13 +65,63 @@ export async function POST(request: Request) {
     );
   }
 
-  const signed = simulatorPaymentAdapter.buildSignedFixtureEvent({
-    providerRef: parsed.data.providerRef,
-    eventType: parsed.data.outcome,
-    amountPkr: parsed.data.amountPkr,
-    currency: parsed.data.currency,
-    eventId: parsed.data.eventId,
-  });
+  const [user, staff, guestSessionId] = await Promise.all([
+    getCurrentUser(),
+    getStaffSession(),
+    getExistingGuestSessionId(),
+  ]);
+
+  const adminSupabase = createServiceRoleSupabaseClient();
+
+  // Look up stored payment attempt & order to verify ownership AND authoritative stored total
+  const { data: attempt, error: attemptErr } = await adminSupabase
+    .from("payment_attempts")
+    .select(
+      "id, provider_ref, amount_pkr, currency, order_id, orders!inner(id, user_id, guest_session_id, total_pkr, currency)",
+    )
+    .eq("provider_ref", parsed.data.providerRef)
+    .eq("provider", "simulator")
+    .maybeSingle();
+
+  if (attemptErr || !attempt) {
+    return NextResponse.json(
+      { error: "Payment reference not found." },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const orderRow = Array.isArray(attempt.orders)
+    ? attempt.orders[0]
+    : attempt.orders;
+
+  const isOwner =
+    Boolean(staff) ||
+    (Boolean(user) && orderRow?.user_id === user?.id) ||
+    (Boolean(guestSessionId) &&
+      orderRow?.guest_session_id === guestSessionId);
+
+  if (!isOwner) {
+    return NextResponse.json(
+      { error: "You are not authorized to act on this test payment session." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  let signed;
+  try {
+    signed = simulatorPaymentAdapter.buildSignedFixtureEvent({
+      providerRef: attempt.provider_ref,
+      eventType: parsed.data.outcome,
+      amountPkr: orderRow.total_pkr,
+      currency: orderRow.currency,
+      eventId: parsed.data.eventId,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Server signing secret is not configured." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   const verified = simulatorPaymentAdapter.verifyEvent(
     signed.rawBody,
@@ -62,8 +134,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("process_payment_event_tx", {
+  const { data, error } = await adminSupabase.rpc("process_payment_event_tx", {
     p_provider: verified.provider,
     p_provider_event_id: verified.eventId,
     p_provider_ref: verified.providerRef,

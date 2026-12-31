@@ -163,15 +163,33 @@ export function AdminOrderActions({
           Fulfillment &amp; Payment Actions
         </h2>
 
+        {paymentMethod === "online_sim" &&
+        paymentStatus !== "paid" &&
+        (fulfillmentStatus === "placed" || fulfillmentStatus === "packed") ? (
+          <div
+            role="status"
+            data-testid="unpaid-online-fulfillment-guard"
+            className="mt-3 rounded-lg border border-alert/30 bg-alert/10 px-3.5 py-2.5 text-xs font-medium text-alert"
+          >
+            Packing and shipping are disabled because this online test order is{" "}
+            <strong className="uppercase">{paymentStatus.replace("_", " ")}</strong>.
+            Wait for verified payment confirmation or cancel the order. Cash on
+            Delivery orders remain eligible to pack and ship before collection.
+          </div>
+        ) : null}
+
         <div className="mt-4 flex flex-wrap gap-3">
           {fulfillmentStatus === "placed" ? (
             <button
               type="button"
-              disabled={busy}
+              disabled={
+                busy ||
+                (paymentMethod === "online_sim" && paymentStatus !== "paid")
+              }
               onClick={() =>
                 runOrderAction({ action: "pack" }, "Order marked as packed.")
               }
-              className="inline-flex h-10 items-center justify-center rounded-md bg-plum px-4 text-sm font-semibold text-ivory hover:bg-plum-hover disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-md bg-plum px-4 text-sm font-semibold text-ivory hover:bg-plum-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               Mark Packed
             </button>
@@ -259,7 +277,10 @@ export function AdminOrderActions({
             </div>
             <button
               type="button"
-              disabled={busy}
+              disabled={
+                busy ||
+                (paymentMethod === "online_sim" && paymentStatus !== "paid")
+              }
               onClick={() =>
                 runOrderAction(
                   {
@@ -270,7 +291,7 @@ export function AdminOrderActions({
                   "Order shipped and dispatch notification queued.",
                 )
               }
-              className="mt-3 inline-flex h-10 items-center justify-center rounded-md bg-plum px-5 text-sm font-semibold text-ivory hover:bg-plum-hover disabled:opacity-50"
+              className="mt-3 inline-flex h-10 items-center justify-center rounded-md bg-plum px-5 text-sm font-semibold text-ivory hover:bg-plum-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               Ship Order &amp; Notify Buyer
             </button>

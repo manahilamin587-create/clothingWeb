@@ -1,7 +1,9 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, getStaffSession } from "@/lib/auth";
 import {
+  isPublicDemoStrict,
   validateProductImageSpec,
   verifySameOrigin,
 } from "@/lib/request-guard";
@@ -62,6 +64,12 @@ function colorSlug(color: string): string {
 }
 
 export async function POST(request: Request) {
+  if (isPublicDemoStrict()) {
+    return NextResponse.json(
+      { error: "Staff edits are disabled on the public demo preview." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (!verifySameOrigin(request)) {
     return NextResponse.json(
       { error: "Cross-origin mutation rejected." },
@@ -197,6 +205,10 @@ export async function POST(request: Request) {
       variantCount: variantRows.length,
     },
   });
+
+  revalidatePath("/", "layout");
+  revalidatePath("/shop");
+  revalidatePath(`/products/${product.slug}`);
 
   return NextResponse.json(
     { product },

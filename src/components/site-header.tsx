@@ -82,9 +82,9 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-ivory/95 backdrop-blur-sm">
-      {/* Demo & delivery notice strip */}
+      {/* Discreet demo disclosure strip (Task 5.7) */}
       <div className="bg-blush px-3 py-1.5 text-center text-xs font-medium tracking-wide text-ink">
-        <span>Demo Store · Test Orders Only · Free delivery PKR 7,000+</span>
+        <span>Demo store · Test orders only</span>
       </div>
 
       {/* Main header bar */}
@@ -458,10 +458,9 @@ export function SiteHeader() {
             </div>
 
             <div className="border-t border-hairline bg-cream px-4 py-4 text-xs text-muted">
-              <p className="font-semibold text-ink">Lahore Ready-to-Wear Demo</p>
+              <p className="font-semibold text-ink">Loom &amp; Petal · Demo store</p>
               <p className="mt-1">
-                Domestic COD in Lahore, Karachi &amp; Islamabad · PKR 250 or Free
-                at PKR 7,000.
+                Test orders only · All prices in PKR.
               </p>
             </div>
           </div>

@@ -1,42 +1,46 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import {
   fetchAllPublishedProducts,
   fetchCategories,
   type CatalogProduct,
 } from "@/lib/catalog";
+import { formatPkr } from "@/lib/pricing";
+import { fetchPublicStoreRules } from "@/lib/store-rules";
 import { fetchStoreSettings } from "@/lib/store-settings";
 import { ProductCard } from "@/components/product-card";
 import { SafeProductImage } from "@/components/safe-product-image";
 
 const CATEGORY_NOTES: Record<string, string> = {
-  kurtas: "Band collars, front pleats, and breathable everyday cuts.",
-  sets: "Matched tunics and relaxed trousers in lawn, cotton, and linen.",
-  shirts: "Boxy camp collars, wrap ties, and striped cambric silhouettes.",
-  trousers: "Straight, wide, tapered, and pull-on lounge fits.",
+  kurtas: "Breathable everyday kurtas",
+  sets: "Matched tunics & trousers",
+  shirts: "Relaxed cotton & cambric tops",
+  trousers: "Straight, wide & tapered fits",
 };
 
-async function HomeCatalogSections() {
-  let products: CatalogProduct[] = [];
-  let categories: { id: string; slug: string; name: string; sortOrder: number }[] =
-    [];
+function selectHeroProduct(products: CatalogProduct[]): CatalogProduct | null {
+  const featuredInStock = products.find(
+    (p) => p.isFeatured && p.totalStock > 0,
+  );
+  if (featuredInStock) return featuredInStock;
+  const anyInStock = products.find((p) => p.totalStock > 0);
+  return anyInStock ?? null;
+}
 
-  try {
-    [products, categories] = await Promise.all([
-      fetchAllPublishedProducts(),
-      fetchCategories(),
-    ]);
-  } catch {
-    return (
-      <div className="mt-10 rounded-xl border border-hairline bg-cream p-6 text-center text-sm text-muted">
-        Catalog highlights are loading shortly.{" "}
-        <Link href="/shop" className="font-semibold text-plum underline">
-          Open the shop
-        </Link>
-        .
-      </div>
-    );
-  }
+export default async function HomePage() {
+  const [settings, rules, catalogResult] = await Promise.all([
+    fetchStoreSettings(),
+    fetchPublicStoreRules(),
+    Promise.all([fetchAllPublishedProducts(), fetchCategories()])
+      .then(([products, categories]) => ({ products, categories, ok: true }))
+      .catch(() => ({
+        products: [] as CatalogProduct[],
+        categories: [] as { id: string; slug: string; name: string; sortOrder: number }[],
+        ok: false,
+      })),
+  ]);
+
+  const { products, categories } = catalogResult;
+  const heroProduct = selectHeroProduct(products);
 
   const featured = products.filter((p) => p.isFeatured).slice(0, 4);
   const featuredIds = new Set(featured.map((p) => p.id));
@@ -44,68 +48,158 @@ async function HomeCatalogSections() {
     .filter((p) => !featuredIds.has(p.id))
     .slice(0, 4);
 
+  const categoryCover = new Map<string, CatalogProduct>();
   const countByCategory = new Map<string, number>();
   for (const p of products) {
     countByCategory.set(
       p.category.slug,
       (countByCategory.get(p.category.slug) ?? 0) + 1,
     );
+    if (!categoryCover.has(p.category.slug)) {
+      categoryCover.set(p.category.slug, p);
+    }
   }
 
   return (
-    <>
-      {/* Four Category Tiles */}
-      <section aria-labelledby="categories-heading" className="mt-10 sm:mt-14">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
-              Silhouettes
-            </p>
-            <h2
-              id="categories-heading"
-              className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl"
-            >
-              Shop by category
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="text-sm font-semibold text-plum hover:underline"
-          >
-            View all ({products.length}) →
-          </Link>
-        </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/collections/${cat.slug}`}
-              className="group flex flex-col justify-between rounded-xl border border-hairline bg-cream p-4 transition-colors hover:border-plum hover:bg-blush/60 sm:p-5"
-            >
-              <div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-serif text-xl font-semibold text-plum">
-                    {cat.name}
-                  </h3>
-                  <span className="font-mono text-xs text-muted">
-                    {countByCategory.get(cat.slug) ?? 0}
+    <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      {/* First-Screen Garment-Led Hero (390px garment visible above fold, 1440px generous editorial framing) */}
+      <section
+        aria-labelledby="collection-story-heading"
+        className="overflow-hidden rounded-2xl bg-plum text-ivory shadow-sm"
+      >
+        <div className="grid items-center gap-5 p-4 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:p-12">
+          {/* Garment photo appears FIRST on mobile so it lands inside the initial 390px viewport */}
+          <div className="order-first lg:order-last lg:col-span-6">
+            {heroProduct ? (
+              <Link
+                href={`/products/${heroProduct.slug}`}
+                data-testid="hero-product-card"
+                className="group relative mx-auto block max-w-[260px] overflow-hidden rounded-xl border border-blush/30 bg-plum-hover shadow-md sm:max-w-xs lg:max-w-md"
+              >
+                <div className="aspect-[4/5] w-full">
+                  <SafeProductImage
+                    src={heroProduct.coverImage.path}
+                    alt={heroProduct.coverImage.alt}
+                    priority
+                    sizes="(max-width: 640px) 260px, (max-width: 1024px) 320px, 448px"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 bg-plum-hover/95 px-3.5 py-2.5 text-xs text-ivory">
+                  <span className="truncate font-serif text-base font-medium">
+                    {heroProduct.name}
+                  </span>
+                  <span
+                    data-testid="hero-product-price"
+                    className="shrink-0 font-mono text-blush"
+                  >
+                    {formatPkr(heroProduct.minPricePkr)} →
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-muted">
-                  {CATEGORY_NOTES[cat.slug] ??
-                    `Browse published ${cat.name.toLowerCase()}.`}
+              </Link>
+            ) : (
+              <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-xl border border-blush/30 bg-plum-hover p-8 text-center">
+                <p className="font-serif text-2xl font-semibold text-ivory">
+                  Seasonal Collection
+                </p>
+                <p className="mt-2 text-sm text-blush">
+                  Explore available pieces in our shop.
                 </p>
               </div>
-              <span className="mt-4 inline-flex items-center text-xs font-semibold uppercase tracking-[0.12em] text-ink group-hover:text-plum">
-                Explore <span aria-hidden="true" className="ml-1">→</span>
+            )}
+          </div>
+
+          <div className="lg:col-span-6">
+            <h1
+              id="collection-story-heading"
+              className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
+            >
+              {settings.hero_title || "The Summer Loom"}
+            </h1>
+            <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-ivory/90 sm:mt-4 sm:text-lg">
+              {settings.hero_body ||
+                "Light cotton kurtas and matching sets for warmer days."}
+            </p>
+
+            <div className="mt-4 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:items-center sm:gap-4">
+              <Link
+                href="/shop"
+                className="inline-flex min-h-11 items-center justify-center rounded-md bg-ivory px-6 py-2.5 text-sm font-semibold text-plum transition-colors hover:bg-blush sm:min-h-12 sm:px-7 sm:text-base"
+              >
+                Shop the collection
+                <span aria-hidden="true" className="ml-2">
+                  →
+                </span>
+              </Link>
+              <span
+                data-testid="hero-delivery-summary"
+                className="text-xs text-blush sm:text-sm"
+              >
+                {rules.deliverySummary}
               </span>
-            </Link>
-          ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Featured Styles (Dynamic from DB is_featured = true) */}
+      {/* Four Photographic Category Tiles (hidden if catalog failed/empty) */}
+      {categories.length > 0 ? (
+        <section aria-labelledby="categories-heading" className="mt-10 sm:mt-14">
+          <div className="flex items-end justify-between gap-4">
+            <h2
+              id="categories-heading"
+              className="font-serif text-2xl font-semibold text-ink sm:text-3xl"
+            >
+              Shop by category
+            </h2>
+            <Link
+              href="/shop"
+              className="text-sm font-semibold text-plum hover:underline"
+            >
+              View all ({products.length}) →
+            </Link>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {categories.map((cat) => {
+              const cover = categoryCover.get(cat.slug);
+              return (
+                <Link
+                  key={cat.id}
+                  href={`/collections/${cat.slug}`}
+                  className="group overflow-hidden rounded-xl border border-hairline bg-cream transition-colors hover:border-plum"
+                >
+                  {cover ? (
+                    <div className="aspect-[4/5] w-full overflow-hidden bg-ivory">
+                      <SafeProductImage
+                        src={cover.coverImage.path}
+                        alt={`${cat.name} — ${cover.name}`}
+                        sizes="(max-width: 640px) 50vw, 25vw"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  ) : null}
+                  <div className="p-3.5 sm:p-4">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="font-serif text-lg font-semibold text-plum sm:text-xl">
+                        {cat.name}
+                      </h3>
+                      <span className="font-mono text-xs text-muted">
+                        {countByCategory.get(cat.slug) ?? 0}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted sm:text-sm">
+                      {CATEGORY_NOTES[cat.slug] ?? `Browse ${cat.name.toLowerCase()}.`}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Featured Picks */}
       {featured.length > 0 ? (
         <section
           aria-labelledby="featured-heading"
@@ -113,22 +207,17 @@ async function HomeCatalogSections() {
           className="mt-12 sm:mt-16"
         >
           <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
-                Editor&apos;s Selection
-              </p>
-              <h2
-                id="featured-heading"
-                className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl"
-              >
-                Featured styles
-              </h2>
-            </div>
+            <h2
+              id="featured-heading"
+              className="font-serif text-2xl font-semibold text-ink sm:text-3xl"
+            >
+              Featured picks
+            </h2>
             <Link
               href="/shop"
               className="text-sm font-semibold text-plum hover:underline"
             >
-              Shop collection →
+              Shop all →
             </Link>
           </div>
 
@@ -140,24 +229,19 @@ async function HomeCatalogSections() {
         </section>
       ) : null}
 
-      {/* New Arrivals */}
+      {/* New Arrivals (shown once, no redundant label) */}
       {newArrivals.length > 0 ? (
         <section
           aria-labelledby="arrivals-heading"
           className="mt-12 sm:mt-16"
         >
           <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
-                Latest Dispatch
-              </p>
-              <h2
-                id="arrivals-heading"
-                className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl"
-              >
-                New arrivals
-              </h2>
-            </div>
+            <h2
+              id="arrivals-heading"
+              className="font-serif text-2xl font-semibold text-ink sm:text-3xl"
+            >
+              New arrivals
+            </h2>
             <Link
               href="/shop?sort=newest"
               className="text-sm font-semibold text-plum hover:underline"
@@ -173,105 +257,11 @@ async function HomeCatalogSections() {
           </div>
         </section>
       ) : null}
-    </>
-  );
-}
 
-function HomeCatalogFallback() {
-  return (
-    <div className="mt-10 animate-pulse space-y-8">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-32 rounded-xl bg-cream" />
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="aspect-[4/5] rounded-xl bg-cream" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export default async function HomePage() {
-  const settings = await fetchStoreSettings();
-
-  return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-      {/* Primary Editorial Hero with Product Image */}
-      <section
-        aria-labelledby="collection-story-heading"
-        className="overflow-hidden rounded-2xl bg-plum text-ivory shadow-sm"
-      >
-        <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:p-14">
-          <div className="lg:col-span-7">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-blush">
-              {settings.hero_kicker}
-            </p>
-            <h1
-              id="collection-story-heading"
-              className="mt-3 font-serif text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
-            >
-              {settings.hero_title}
-              <span className="block italic text-blush">
-                {settings.hero_subtitle}
-              </span>
-            </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-ivory/90 sm:text-lg">
-              {settings.hero_body}
-            </p>
-
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link
-                href="/shop"
-                className="inline-flex min-h-12 items-center justify-center rounded-md bg-ivory px-7 py-3 text-base font-semibold text-plum transition-colors hover:bg-blush"
-              >
-                Shop now
-                <span aria-hidden="true" className="ml-2">
-                  →
-                </span>
-              </Link>
-              <span className="text-sm text-blush">
-                PKR 250 delivery · Free on orders PKR 7,000+
-              </span>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <Link
-              href="/products/noor-cotton-kurta"
-              className="group relative mx-auto block max-w-xs overflow-hidden rounded-xl border border-blush/30 bg-plum-hover shadow-md"
-            >
-              <div className="aspect-[4/5] w-full">
-                <SafeProductImage
-                  src="/images/products/noor-cotton-kurta-indigo-front.svg"
-                  alt="Noor Cotton Kurta in Indigo — featured hero look"
-                  priority
-                  sizes="(max-width: 1024px) 320px, 380px"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                />
-              </div>
-              <div className="flex items-center justify-between bg-plum-hover/95 px-4 py-3 text-xs text-ivory">
-                <span className="font-serif text-base font-medium">
-                  Noor Cotton Kurta
-                </span>
-                <span className="font-mono text-blush">PKR 3,200 →</span>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Dynamic Database-Backed Categories, Featured & New Arrivals */}
-      <Suspense fallback={<HomeCatalogFallback />}>
-        <HomeCatalogSections />
-      </Suspense>
-
-      {/* Short Delivery & Returns Summary */}
+      {/* Concise Dynamic Shipping & Returns Summary */}
       <section
         aria-label="Delivery and returns summary"
-        className="mt-12 rounded-xl border border-hairline bg-cream p-5 sm:mt-16 sm:p-7"
+        className="mt-12 rounded-xl border border-hairline bg-cream p-5 sm:mt-16 sm:p-6"
       >
         <div className="grid gap-5 sm:grid-cols-3">
           <div>
@@ -279,34 +269,54 @@ export default async function HomePage() {
               Guest Cash on Delivery
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Check out without creating an account across Lahore, Karachi, and
-              Islamabad.{" "}
-              <Link href="/shipping" className="font-semibold text-plum hover:underline">
+              Order without an account across{" "}
+              {rules.supportedCities.length > 0
+                ? rules.supportedCities.join(", ")
+                : "supported cities"}
+              .{" "}
+              <Link
+                href="/shipping"
+                className="font-semibold text-plum hover:underline"
+              >
                 Delivery details
               </Link>
             </p>
           </div>
+
           <div>
             <h2 className="font-serif text-lg font-semibold text-plum">
-              Transparent PKR Pricing
+              Clear PKR Delivery
             </h2>
-            <p className="mt-1 text-sm text-muted">
-              Flat PKR 250 shipping below PKR 7,000, and free delivery at PKR
-              7,000 or more. Use{" "}
-              <code className="rounded bg-ivory px-1 font-mono text-xs text-plum">
-                WELCOME10
-              </code>{" "}
-              for 10% off demo orders.
+            <p
+              data-testid="home-promo-summary"
+              className="mt-1 text-sm text-muted"
+            >
+              {rules.deliverySummary}.{" "}
+              {rules.activePromo ? (
+                <>
+                  Use{" "}
+                  <code className="rounded bg-ivory px-1 font-mono text-xs text-plum">
+                    {rules.activePromo.code}
+                  </code>{" "}
+                  for {rules.activePromo.percentage}% off.
+                </>
+              ) : (
+                "All prices in PKR."
+              )}
             </p>
           </div>
+
           <div>
             <h2 className="font-serif text-lg font-semibold text-plum">
               7-Day Demo Returns
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Clear garment measurements in centimetres and an easy return flow
+              Garment measurements in centimetres and straightforward returns
               for unworn pieces.{" "}
-              <Link href="/returns" className="font-semibold text-plum hover:underline">
+              <Link
+                href="/returns"
+                className="font-semibold text-plum hover:underline"
+              >
                 Return policy
               </Link>
             </p>

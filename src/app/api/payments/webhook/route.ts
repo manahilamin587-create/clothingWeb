@@ -1,16 +1,29 @@
 import { NextResponse } from "next/server";
 import { simulatorPaymentAdapter } from "@/lib/payments";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createServiceRoleSupabaseClient,
+  hasServiceRoleKey,
+} from "@/lib/supabase/admin";
 
 /**
- * Verified payment event webhook receiver (Task 3.8).
- * Rejects unsigned/invalid payloads before touching order or stock state.
+ * Verified payment event webhook receiver (Tasks 3.8 & 5.3).
+ * Rejects unsigned/invalid payloads before touching order or stock state,
+ * and executes privileged payment mutation strictly via the server-only service role.
  */
 export async function POST(request: Request) {
   const rawBody = await request.text();
   const signature = request.headers.get("x-loom-payment-signature");
 
-  const verified = simulatorPaymentAdapter.verifyEvent(rawBody, signature);
+  let verified = null;
+  try {
+    verified = simulatorPaymentAdapter.verifyEvent(rawBody, signature);
+  } catch {
+    return NextResponse.json(
+      { error: "Payment verification secret is not configured on the server." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   if (!verified) {
     return NextResponse.json(
       { error: "Invalid or unverified payment event signature." },
@@ -18,8 +31,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("process_payment_event_tx", {
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Trusted payment backend credentials are not configured." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const adminSupabase = createServiceRoleSupabaseClient();
+  const { data, error } = await adminSupabase.rpc("process_payment_event_tx", {
     p_provider: verified.provider,
     p_provider_event_id: verified.eventId,
     p_provider_ref: verified.providerRef,

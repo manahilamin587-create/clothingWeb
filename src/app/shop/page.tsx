@@ -19,7 +19,7 @@ export default function ShopPage({ searchParams }: ShopPageProps) {
       <Suspense fallback={<ShopLoading />}>
         <CatalogPageView
           title="Shop All"
-          description="Ready-to-wear styles priced in integer PKR with individual color and size stock."
+          description="Ready-to-wear kurtas, sets, shirts, and trousers with individual color and size availability. All prices in PKR."
           basePath="/shop"
           searchParams={searchParams}
         />
