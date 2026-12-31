@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Sahar Straight Pants in Sand front placeholder">
+  <rect width="800" height="1000" fill="#D6C4AB" />
+  <rect x="36" y="36" width="728" height="928" rx="18" fill="none" stroke="#1E191B" stroke-opacity="0.22" stroke-width="2" />
+  <text x="72" y="96" fill="#1E191B" fill-opacity="0.78" font-family="Georgia, serif" font-size="24" letter-spacing="4">LOOM &amp; PETAL</text>
+  <text x="728" y="96" text-anchor="end" fill="#1E191B" fill-opacity="0.7" font-family="monospace" font-size="18">FRONT · DEMO PLACEHOLDER</text>
+  
+      <path d="M290 250 L510 250 L535 740 L435 740 L400 440 L365 740 L265 740 Z"
+            fill="#BBA382" stroke="#1E191B" stroke-opacity="0.35" stroke-width="3" />
+      <line x1="290" y1="286" x2="510" y2="286" stroke="#1E191B" stroke-opacity="0.35" stroke-width="2" />
+    
+  <text x="72" y="852" fill="#1E191B" font-family="Georgia, serif" font-size="40" font-weight="600">Sahar Straight Pants</text>
+  <text x="72" y="896" fill="#1E191B" fill-opacity="0.85" font-family="system-ui, sans-serif" font-size="24">Sand · Cotton · Trousers</text>
+  <text x="72" y="932" fill="#1E191B" fill-opacity="0.6" font-family="monospace" font-size="17">sahar-straight-pants-sand</text>
+</svg>

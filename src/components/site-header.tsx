@@ -213,6 +213,14 @@ export function SiteHeader({ bagCount }: SiteHeaderProps) {
             </svg>
           </button>
 
+          {/* Account link (desktop) */}
+          <Link
+            href="/account"
+            className="hidden h-11 items-center rounded-md px-2.5 text-sm font-medium text-ink transition-colors hover:bg-cream hover:text-plum sm:inline-flex"
+          >
+            Account
+          </Link>
+
           {/* Bag count link */}
           <Link
             href="/shop"
@@ -371,6 +379,15 @@ export function SiteHeader({ bagCount }: SiteHeaderProps) {
                       </Link>
                     </li>
                   ))}
+                  <li className="border-t border-hairline pt-2 mt-2">
+                    <Link
+                      href="/account"
+                      onClick={() => closeMenu(false)}
+                      className="flex min-h-11 items-center rounded-md px-3 text-base font-medium text-plum transition-colors hover:bg-cream"
+                    >
+                      Account / Sign in
+                    </Link>
+                  </li>
                 </ul>
               </nav>
             </div>

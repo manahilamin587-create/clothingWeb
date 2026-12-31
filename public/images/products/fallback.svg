@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Loom &amp; Petal unavailable product image placeholder">
+  <rect width="800" height="1000" fill="#F2EAE1" />
+  <rect x="40" y="40" width="720" height="920" rx="18" fill="none" stroke="#4A1D33" stroke-opacity="0.28" stroke-width="2" />
+  <text x="400" y="470" text-anchor="middle" fill="#4A1D33" font-family="Georgia, serif" font-size="40" font-weight="600">Loom &amp; Petal</text>
+  <text x="400" y="518" text-anchor="middle" fill="#5A4F53" font-family="system-ui, sans-serif" font-size="22">Image preview unavailable</text>
+  <text x="400" y="558" text-anchor="middle" fill="#5A4F53" font-family="monospace" font-size="16">FALLBACK · 800 × 1000</text>
+</svg>

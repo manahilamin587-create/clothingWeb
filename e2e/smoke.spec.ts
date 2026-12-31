@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Task 1.4 clickable storefront shell", () => {
-  test("home page and /shop render with no horizontal scroll and working Shop now link", async ({
+test.describe("Phase 1 storefront shell, catalog read, and route guards", () => {
+  test("home page and /shop render live 23 published styles with no horizontal scroll", async ({
     page,
   }) => {
     await page.goto("/");
@@ -13,7 +13,6 @@ test.describe("Task 1.4 clickable storefront shell", () => {
     await expect(page.locator("footer")).toBeVisible();
     await expect(page.getByTestId("bag-count")).toHaveText("0");
 
-    // Check no horizontal overflow on home
     const homeOverflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth >
@@ -21,19 +20,19 @@ test.describe("Task 1.4 clickable storefront shell", () => {
     );
     expect(homeOverflow).toBe(false);
 
-    // Click primary Shop now CTA
+    // Click primary Shop now CTA -> /shop reads 23 published styles (LP23 draft hidden)
     await page.getByRole("link", { name: /shop now/i }).click();
     await expect(page).toHaveURL(/\/shop$/);
     await expect(
       page.getByRole("heading", { name: /shop all/i }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", {
-        name: /the storefront catalog is not seeded yet/i,
-      }),
-    ).toBeVisible();
+    await expect(page.getByTestId("catalog-count")).toHaveText(
+      "23 published styles",
+    );
+    await expect(page.getByTestId("product-card")).toHaveCount(23);
+    await expect(page.getByText("Zia Pleated Pants")).toBeVisible();
+    await expect(page.getByText("Rida Summer Pants")).toHaveCount(0);
 
-    // Check no horizontal overflow on /shop
     const shopOverflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth >
@@ -64,7 +63,6 @@ test.describe("Task 1.4 clickable storefront shell", () => {
       drawer.getByRole("button", { name: /close navigation menu/i }),
     ).toBeFocused();
 
-    // Press Escape -> drawer closes and focus returns to menu toggle button
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(menuButton).toBeFocused();
@@ -76,8 +74,30 @@ test.describe("Task 1.4 clickable storefront shell", () => {
     await searchInput.fill("noor");
     await searchInput.press("Enter");
     await expect(page).toHaveURL(/\/shop\?q=noor/);
-    await expect(
-      page.getByRole("link", { name: /clear filters/i }),
-    ).toBeVisible();
+    await expect(page.getByTestId("catalog-count")).toHaveText(
+      "1 published style",
+    );
+    await expect(page.getByText("Noor Cotton Kurta")).toBeVisible();
+  });
+
+  test("guest visitors are redirected from /account and /admin and denied by /api/admin/stock", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/auth\/sign-in\?next=(\/|%2F)account/);
+
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/auth\/sign-in\?next=(\/|%2F)admin/);
+
+    const apiRes = await request.post("/api/admin/stock", {
+      data: {
+        sku: "LP01-IND-M",
+        delta: 1,
+        reason: "Unauthorized test",
+        actionKey: "unauth-test-001",
+      },
+    });
+    expect(apiRes.status()).toBe(401);
   });
 });

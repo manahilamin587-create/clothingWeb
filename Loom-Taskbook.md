@@ -121,25 +121,25 @@ Plan the smallest store that can prove an actual purchase. The four tasks here a
 
 A product is a style. A variant is a particular color and size. A SKU is the unique stock code for that variant. Store stock on the variant so selling an Indigo M leaves the Indigo L untouched.
 
-- [ ] **1.5  Start isolated local services**
+- [x] **1.5  Start isolated local services**
 
   Install the Supabase CLI as a development dependency. Initialize and start it locally with Docker running. Copy only local configuration into ignored environment files. Store migrations and seed scripts in source control.
 
   **Pass when** The app reads its local database after restart. No production URL or elevated key reaches browser code.
 
-- [ ] **1.6  Create catalog tables**
+- [x] **1.6  Create catalog tables**
 
   Implement the schema in the data reference. Give each style a unique slug and each variant a unique SKU. Constrain price and stock to nonnegative integers. Use published, draft and archived states.
 
   **Pass when** Duplicate SKUs, duplicate variant combinations and negative stock fail at database level. Drafts stay hidden.
 
-- [ ] **1.7  Load the supplied CSV**
+- [x] **1.7  Load the supplied CSV**
 
   Write a seed command that reads Loom-Products.csv from the app root. Group by slug, upsert variants by SKU and validate all rows before commit. Reject conflicting names or statuses. Permit stock reset only on a fresh demo database.
 
   **Pass when** A clean seed creates 24 styles and 144 SKUs. A second run adds nothing and preserves edited stock.
 
-- [ ] **1.8  Prepare original product media**
+- [x] **1.8  Prepare original product media**
 
   Match front and detail images by image_key. Store alt text, dimensions, display order and usage rights. Start with labeled local placeholders. Replace them with owned or licensed images before publishing the portfolio.
 
@@ -153,25 +153,25 @@ There are four categories, six styles each, two colors per style and three sizes
 
 Decide who may read or change each record before you wire up forms. Hiding an admin link is only a visual choice. Permissions must also hold on the server and in the database.
 
-- [ ] **1.9  Implement accounts**
+- [x] **1.9  Implement accounts**
 
   Add email signup, confirmation, sign-in, sign-out and password reset with Supabase Auth. Use local test email. Validate the current identity on the server. Keep all public browsing and guest checkout available without login.
 
   **Pass when** A test customer signs in, refreshes, resets a password, signs out and loses access to /account.
 
-- [ ] **1.10  Grant owner access intentionally**
+- [x] **1.10  Grant owner access intentionally**
 
   Create a private staff membership table. Assign the first owner through a trusted setup script using their verified account ID. Check staff membership on every privileged page and action. Deny access by default.
 
   **Pass when** The owner opens /admin. A regular account cannot view the page, change its own role or save a stock edit.
 
-- [ ] **1.11  Set row and file policies**
+- [x] **1.11  Set row and file policies**
 
   Enable RLS for exposed tables. Limit customers to their own private records. Guests read published catalog fields only. Restrict uploaded media writes to staff and keep draft media private. Verify new policies as tables are added [7].
 
   **Pass when** Use separate guest, customer A, customer B and owner sessions. Verify each allowed and denied case.
 
-- [ ] **1.12  Make setup reproducible**
+- [x] **1.12  Make setup reproducible**
 
   Write a README covering prerequisites, local database reset, migration order, seed path, owner setup and test commands. Add a preview environment with fictional data only, or run a second clean local copy.
 

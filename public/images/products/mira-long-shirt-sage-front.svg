@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Mira Long Shirt in Sage front placeholder">
+  <rect width="800" height="1000" fill="#7E937B" />
+  <rect x="36" y="36" width="728" height="928" rx="18" fill="none" stroke="#FAF6F0" stroke-opacity="0.22" stroke-width="2" />
+  <text x="72" y="96" fill="#FAF6F0" fill-opacity="0.78" font-family="Georgia, serif" font-size="24" letter-spacing="4">LOOM &amp; PETAL</text>
+  <text x="728" y="96" text-anchor="end" fill="#FAF6F0" fill-opacity="0.7" font-family="monospace" font-size="18">FRONT · DEMO PLACEHOLDER</text>
+  
+      <path d="M295 240 L355 210 L445 210 L505 240 L575 350 L515 390 L485 335 L485 650 L315 650 L315 335 L285 390 L225 350 Z"
+            fill="#5E735B" stroke="#FAF6F0" stroke-opacity="0.35" stroke-width="3" />
+      <line x1="400" y1="240" x2="400" y2="650" stroke="#FAF6F0" stroke-opacity="0.35" stroke-width="2" />
+    
+  <text x="72" y="852" fill="#FAF6F0" font-family="Georgia, serif" font-size="40" font-weight="600">Mira Long Shirt</text>
+  <text x="72" y="896" fill="#FAF6F0" fill-opacity="0.85" font-family="system-ui, sans-serif" font-size="24">Sage · Lawn · Shirts</text>
+  <text x="72" y="932" fill="#FAF6F0" fill-opacity="0.6" font-family="monospace" font-size="17">mira-long-shirt-sage</text>
+</svg>
