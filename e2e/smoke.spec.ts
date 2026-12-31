@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Phase 1 storefront shell, catalog read, and route guards", () => {
-  test("home page and /shop render live 23 published styles with no horizontal scroll", async ({
+test.describe("Phase 1 & 2 core storefront shell and route guards", () => {
+  test("home page and /shop render paginated published styles with no horizontal scroll", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(/Loom & Petal/i);
 
-    // Core landmarks & elements
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("main")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
@@ -20,17 +19,13 @@ test.describe("Phase 1 storefront shell, catalog read, and route guards", () => 
     );
     expect(homeOverflow).toBe(false);
 
-    // Click primary Shop now CTA -> /shop reads 23 published styles (LP23 draft hidden)
+    // Click primary Shop now CTA -> Page 1 shows 12 styles, Page 2 shows 11 (total 23; LP23 draft hidden)
     await page.getByRole("link", { name: /shop now/i }).click();
     await expect(page).toHaveURL(/\/shop$/);
-    await expect(
-      page.getByRole("heading", { name: /shop all/i }),
-    ).toBeVisible();
-    await expect(page.getByTestId("catalog-count")).toHaveText(
+    await expect(page.getByTestId("catalog-count")).toContainText(
       "23 published styles",
     );
-    await expect(page.getByTestId("product-card")).toHaveCount(23);
-    await expect(page.getByText("Zia Pleated Pants")).toBeVisible();
+    await expect(page.getByTestId("product-card")).toHaveCount(12);
     await expect(page.getByText("Rida Summer Pants")).toHaveCount(0);
 
     const shopOverflow = await page.evaluate(
@@ -74,7 +69,7 @@ test.describe("Phase 1 storefront shell, catalog read, and route guards", () => 
     await searchInput.fill("noor");
     await searchInput.press("Enter");
     await expect(page).toHaveURL(/\/shop\?q=noor/);
-    await expect(page.getByTestId("catalog-count")).toHaveText(
+    await expect(page.getByTestId("catalog-count")).toContainText(
       "1 published style",
     );
     await expect(page.getByText("Noor Cotton Kurta")).toBeVisible();

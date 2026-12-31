@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import {
   Cormorant_Garamond,
   DM_Sans,
   JetBrains_Mono,
 } from "next/font/google";
+import { MiniBagDrawer } from "@/components/mini-bag-drawer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { StoreProvider } from "@/components/store-provider";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -46,17 +49,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${cormorant.variable} ${dmSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivory text-ink">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-plum focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ivory"
-        >
-          Skip to main content
-        </a>
-        <SiteHeader bagCount={0} />
-        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-          {children}
-        </main>
-        <SiteFooter />
+        <StoreProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-plum focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ivory"
+          >
+            Skip to main content
+          </a>
+          <Suspense fallback={<div className="h-20 border-b border-hairline bg-ivory" />}>
+            <SiteHeader />
+          </Suspense>
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 focus:outline-none"
+          >
+            {children}
+          </main>
+          <SiteFooter />
+          <MiniBagDrawer />
+        </StoreProvider>
       </body>
     </html>
   );

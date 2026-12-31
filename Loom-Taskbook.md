@@ -185,25 +185,25 @@ You can rebuild the environment, read live seeded data and demonstrate separate 
 
 Replace the empty shop with real catalog data. Every visible navigation item should lead somewhere useful. Keep product links shareable and preserve the current filters on refresh.
 
-- [ ] **2.1  Design the home page around products**
+- [x] **2.1  Design the home page around products**
 
   Use one hero image, a clear collection link, four category tiles, new arrivals and a short delivery and return summary. Pull featured styles from published records. Avoid fake reviews and invented sales counts.
 
   **Pass when** The primary action opens a populated list. A newly featured product appears without a code change.
 
-- [ ] **2.2  Build collection grids**
+- [x] **2.2  Build collection grids**
 
   Implement /shop and /collections/[slug]. Show image, name, PKR price, colors and availability. Start with 12 styles per page, two columns on phones and four on wide screens. Add loading, retry and empty states.
 
   **Pass when** Page one shows 12 styles, page two shows 11. The draft never appears. Sold-out products stay clearly labeled.
 
-- [ ] **2.3  Add useful search**
+- [x] **2.3  Add useful search**
 
   Search style names, fabric and category without case sensitivity. Normalize spaces, limit input length and include a clear button. Use parameterized database queries. Keep the search text in the URL.
 
   **Pass when** Searching noor returns one kurta. A nonsense search offers Clear filters and a route back to the collection.
 
-- [ ] **2.4  Combine filters and sorting**
+- [x] **2.4  Combine filters and sorting**
 
   Support category, available size, color, fabric, stock and price range. Match size and color on the same variant. Sort by price or newest with a stable ID tie-break. Reset pagination after a filter change.
 
@@ -217,25 +217,25 @@ Replace the empty shop with real catalog data. Every visible navigation item sho
 
 A visitor may like the photo and still hesitate over fit, fabric, delivery charges or returns. Answer those questions near the buying controls before asking for checkout.
 
-- [ ] **2.5  Build a product detail route**
+- [x] **2.5  Build a product detail route**
 
   At /products/[slug], display a color-specific gallery, zoom, title, price, composition, cut, care, delivery terms and returns link. Add related published styles from the same category. Return a useful 404 for hidden slugs.
 
   **Pass when** A shared product URL opens directly. Switching color changes gallery and alt text. Broken media uses a stable fallback.
 
-- [ ] **2.6  Create size and color controls**
+- [x] **2.6  Create size and color controls**
 
   Show color names beside swatches, size buttons, a quantity stepper, stock feedback and a clear selection summary. Link the selection to a variant ID and optional URL parameter. Require a valid selection before adding.
 
   **Pass when** Noor Indigo S is unavailable. Indigo M allows up to five units on fresh seed. Changing color clears an invalid size.
 
-- [ ] **2.7  Explain fit and delivery**
+- [x] **2.7  Explain fit and delivery**
 
   Build an accessible size guide with garment measurements in cm, how-to-measure text and separate top and trouser columns for sets. Mark sample sizing as illustrative. Display estimated delivery and the shipping rule near Add to bag.
 
   **Pass when** Open and close the size guide by keyboard. On a phone the size chart scrolls inside its container without widening the page.
 
-- [ ] **2.8  Add favorites and customer help**
+- [x] **2.8  Add favorites and customer help**
 
   Use local storage for guest favorites and a protected wishlist for customers. Merge unique product IDs on sign-in. Create /help, /shipping, /returns, /about and /contact. Use local capture for contact forms.
 
@@ -249,25 +249,25 @@ For each published color, prepare a front image, a detail shot, a short material
 
 Treat the bag as a list of requests for variants. It cannot guarantee inventory. Recheck availability and price whenever the shopper opens it, and again when placing an order.
 
-- [ ] **2.9  Persist the bag by variant**
+- [x] **2.9  Persist the bag by variant**
 
   Use a mini bag and /cart. Store only variant IDs and quantities locally for guests. Use a user-owned database cart after sign-in. Merge identical variants once at sign-in. Clear private cached state on logout.
 
   **Pass when** Two Indigo M additions produce one line. Sand M gets its own line. The quantities survive refresh without doubling on login.
 
-- [ ] **2.10  Allow edits and recovery**
+- [x] **2.10  Allow edits and recovery**
 
   Support increase, decrease, remove and undo. Show the selected picture, color, size, unit price and line total. Offer a clear route back to shopping. Announce updates to assistive technology.
 
   **Pass when** Remove the final item and see the empty state. Undo restores the correct variant after rechecking stock.
 
-- [ ] **2.11  Show a server quote**
+- [x] **2.11  Show a server quote**
 
   Implement POST /api/quote. Read current prices and quantities on the server. Return subtotal, discount, delivery and total using the phase 3 rules. Make delivery estimates and guest checkout easy to see [5].
 
   **Pass when** Changing a quantity updates the total. Altering a displayed browser price has no effect on the server quote.
 
-- [ ] **2.12  Handle stale baskets**
+- [x] **2.12  Handle stale baskets**
 
   Recheck on cart open and before checkout. If an item sells out, becomes hidden or changes price, highlight the affected line and ask the shopper to review changes. Keep the rest of the bag intact.
 

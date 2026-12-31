@@ -1,32 +1,202 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import {
+  fetchAllPublishedProducts,
+  fetchCategories,
+  type CatalogProduct,
+} from "@/lib/catalog";
+import { ProductCard } from "@/components/product-card";
+import { SafeProductImage } from "@/components/safe-product-image";
 
-const COLLECTIONS_PREVIEW = [
-  {
-    name: "Kurtas",
-    note: "Band collars, front pleats, and breathable everyday cuts.",
-    href: "/shop?category=Kurtas",
-  },
-  {
-    name: "Two-Piece Sets",
-    note: "Matched tunics and relaxed trousers in lawn, cotton, and linen.",
-    href: "/shop?category=Sets",
-  },
-  {
-    name: "Shirts",
-    note: "Boxy camp collars, wrap ties, and striped cambric silhouettes.",
-    href: "/shop?category=Shirts",
-  },
-  {
-    name: "Trousers",
-    note: "Straight, wide, tapered, and pull-on lounge fits.",
-    href: "/shop?category=Trousers",
-  },
-] as const;
+const CATEGORY_NOTES: Record<string, string> = {
+  kurtas: "Band collars, front pleats, and breathable everyday cuts.",
+  sets: "Matched tunics and relaxed trousers in lawn, cotton, and linen.",
+  shirts: "Boxy camp collars, wrap ties, and striped cambric silhouettes.",
+  trousers: "Straight, wide, tapered, and pull-on lounge fits.",
+};
+
+async function HomeCatalogSections() {
+  let products: CatalogProduct[] = [];
+  let categories: { id: string; slug: string; name: string; sortOrder: number }[] =
+    [];
+
+  try {
+    [products, categories] = await Promise.all([
+      fetchAllPublishedProducts(),
+      fetchCategories(),
+    ]);
+  } catch {
+    return (
+      <div className="mt-10 rounded-xl border border-hairline bg-cream p-6 text-center text-sm text-muted">
+        Catalog highlights are loading shortly.{" "}
+        <Link href="/shop" className="font-semibold text-plum underline">
+          Open the shop
+        </Link>
+        .
+      </div>
+    );
+  }
+
+  const featured = products.filter((p) => p.isFeatured).slice(0, 4);
+  const featuredIds = new Set(featured.map((p) => p.id));
+  const newArrivals = products
+    .filter((p) => !featuredIds.has(p.id))
+    .slice(0, 4);
+
+  const countByCategory = new Map<string, number>();
+  for (const p of products) {
+    countByCategory.set(
+      p.category.slug,
+      (countByCategory.get(p.category.slug) ?? 0) + 1,
+    );
+  }
+
+  return (
+    <>
+      {/* Four Category Tiles */}
+      <section aria-labelledby="categories-heading" className="mt-10 sm:mt-14">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
+              Silhouettes
+            </p>
+            <h2
+              id="categories-heading"
+              className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl"
+            >
+              Shop by category
+            </h2>
+          </div>
+          <Link
+            href="/shop"
+            className="text-sm font-semibold text-plum hover:underline"
+          >
+            View all ({products.length}) →
+          </Link>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/collections/${cat.slug}`}
+              className="group flex flex-col justify-between rounded-xl border border-hairline bg-cream p-4 transition-colors hover:border-plum hover:bg-blush/60 sm:p-5"
+            >
+              <div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-serif text-xl font-semibold text-plum">
+                    {cat.name}
+                  </h3>
+                  <span className="font-mono text-xs text-muted">
+                    {countByCategory.get(cat.slug) ?? 0}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-muted">
+                  {CATEGORY_NOTES[cat.slug] ??
+                    `Browse published ${cat.name.toLowerCase()}.`}
+                </p>
+              </div>
+              <span className="mt-4 inline-flex items-center text-xs font-semibold uppercase tracking-[0.12em] text-ink group-hover:text-plum">
+                Explore <span aria-hidden="true" className="ml-1">→</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured Styles (Dynamic from DB is_featured = true) */}
+      {featured.length > 0 ? (
+        <section
+          aria-labelledby="featured-heading"
+          data-testid="featured-section"
+          className="mt-12 sm:mt-16"
+        >
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
+                Editor&apos;s Selection
+              </p>
+              <h2
+                id="featured-heading"
+                className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl"
+              >
+                Featured styles
+              </h2>
+            </div>
+            <Link
+              href="/shop"
+              className="text-sm font-semibold text-plum hover:underline"
+            >
+              Shop collection →
+            </Link>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+            {featured.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* New Arrivals */}
+      {newArrivals.length > 0 ? (
+        <section
+          aria-labelledby="arrivals-heading"
+          className="mt-12 sm:mt-16"
+        >
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
+                Latest Dispatch
+              </p>
+              <h2
+                id="arrivals-heading"
+                className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl"
+              >
+                New arrivals
+              </h2>
+            </div>
+            <Link
+              href="/shop?sort=newest"
+              className="text-sm font-semibold text-plum hover:underline"
+            >
+              See newest →
+            </Link>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+            {newArrivals.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+function HomeCatalogFallback() {
+  return (
+    <div className="mt-10 animate-pulse space-y-8">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-32 rounded-xl bg-cream" />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="aspect-[4/5] rounded-xl bg-cream" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function HomePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-      {/* Primary Editorial Collection Story */}
+      {/* Primary Editorial Hero with Product Image */}
       <section
         aria-labelledby="collection-story-heading"
         className="overflow-hidden rounded-2xl bg-plum text-ivory shadow-sm"
@@ -48,7 +218,8 @@ export default function HomePage() {
             <p className="mt-4 max-w-xl text-base leading-relaxed text-ivory/90 sm:text-lg">
               Small-batch kurtas, two-piece sets, shirts, and tailored trousers
               woven in breathable cotton, lawn, cambric, and linen. Sized clearly
-              from S to L with live per-size stock and simple cash on delivery.
+              from S to L with per-size stock and straightforward cash on
+              delivery.
             </p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -67,124 +238,40 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Editorial woven hang-tag motif (lightweight SVG, zero layout shift) */}
           <div className="lg:col-span-5">
-            <div className="mx-auto max-w-xs rounded-xl border border-blush/25 bg-plum-hover/60 p-6 text-center">
-              <svg
-                viewBox="0 0 240 260"
-                className="mx-auto h-52 w-48 sm:h-60 sm:w-56"
-                role="img"
-                aria-label="Loom & Petal woven garment tag illustration"
-              >
-                <path
-                  d="M120 14 C120 4, 148 4, 142 36"
-                  fill="none"
-                  stroke="#EBD7CE"
-                  strokeWidth="2"
-                />
-                <polygon
-                  points="76,34 164,34 196,70 196,238 44,238 44,70"
-                  fill="#EBD7CE"
-                />
-                <circle cx="120" cy="56" r="6" fill="#4A1D33" />
-                <g
-                  transform="translate(120, 126)"
-                  fill="none"
-                  stroke="#4A1D33"
-                  strokeWidth="1.5"
-                >
-                  <ellipse rx="14" ry="34" transform="rotate(0)" />
-                  <ellipse rx="14" ry="34" transform="rotate(36)" />
-                  <ellipse rx="14" ry="34" transform="rotate(72)" />
-                  <ellipse rx="14" ry="34" transform="rotate(108)" />
-                  <ellipse rx="14" ry="34" transform="rotate(144)" />
-                </g>
-                <text
-                  x="120"
-                  y="188"
-                  textAnchor="middle"
-                  fill="#4A1D33"
-                  fontSize="11"
-                  fontFamily="monospace"
-                  fontWeight="600"
-                >
-                  LP01-IND-M
-                </text>
-                <g fill="#4A1D33" opacity="0.85">
-                  <rect x="74" y="200" width="3" height="22" />
-                  <rect x="80" y="200" width="2" height="22" />
-                  <rect x="86" y="200" width="5" height="22" />
-                  <rect x="94" y="200" width="2" height="22" />
-                  <rect x="100" y="200" width="4" height="22" />
-                  <rect x="108" y="200" width="2" height="22" />
-                  <rect x="114" y="200" width="5" height="22" />
-                  <rect x="123" y="200" width="2" height="22" />
-                  <rect x="129" y="200" width="4" height="22" />
-                  <rect x="137" y="200" width="2" height="22" />
-                  <rect x="143" y="200" width="5" height="22" />
-                  <rect x="152" y="200" width="2" height="22" />
-                  <rect x="158" y="200" width="4" height="22" />
-                  <rect x="165" y="200" width="2" height="22" />
-                </g>
-              </svg>
-              <p className="mt-3 font-serif text-lg font-medium text-ivory">
-                Every size tracked individually
-              </p>
-              <p className="mt-1 text-xs text-blush">
-                23 published styles across 4 silhouettes
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Four Categories Preview */}
-      <section aria-labelledby="categories-heading" className="mt-10 sm:mt-14">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
-              Silhouettes
-            </p>
-            <h2
-              id="categories-heading"
-              className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl"
-            >
-              Browse by category
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="text-sm font-semibold text-plum hover:underline"
-          >
-            View all →
-          </Link>
-        </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {COLLECTIONS_PREVIEW.map((cat) => (
             <Link
-              key={cat.name}
-              href={cat.href}
-              className="group flex flex-col justify-between rounded-xl border border-hairline bg-cream p-4 transition-colors hover:border-plum hover:bg-blush/60 sm:p-5"
+              href="/products/noor-cotton-kurta"
+              className="group relative mx-auto block max-w-xs overflow-hidden rounded-xl border border-blush/30 bg-plum-hover shadow-md"
             >
-              <div>
-                <h3 className="font-serif text-xl font-semibold text-plum">
-                  {cat.name}
-                </h3>
-                <p className="mt-2 text-sm text-muted">{cat.note}</p>
+              <div className="aspect-[4/5] w-full">
+                <SafeProductImage
+                  src="/images/products/noor-cotton-kurta-indigo-front.svg"
+                  alt="Noor Cotton Kurta in Indigo — featured hero look"
+                  priority
+                  sizes="(max-width: 1024px) 320px, 380px"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
               </div>
-              <span className="mt-4 inline-flex items-center text-xs font-semibold uppercase tracking-[0.12em] text-ink group-hover:text-plum">
-                Explore <span aria-hidden="true" className="ml-1">→</span>
-              </span>
+              <div className="flex items-center justify-between bg-plum-hover/95 px-4 py-3 text-xs text-ivory">
+                <span className="font-serif text-base font-medium">
+                  Noor Cotton Kurta
+                </span>
+                <span className="font-mono text-blush">PKR 3,200 →</span>
+              </div>
             </Link>
-          ))}
+          </div>
         </div>
       </section>
 
-      {/* Store Promises */}
+      {/* Dynamic Database-Backed Categories, Featured & New Arrivals */}
+      <Suspense fallback={<HomeCatalogFallback />}>
+        <HomeCatalogSections />
+      </Suspense>
+
+      {/* Short Delivery & Returns Summary */}
       <section
         aria-label="Delivery and returns summary"
-        className="mt-10 rounded-xl border border-hairline bg-cream p-5 sm:mt-14 sm:p-7"
+        className="mt-12 rounded-xl border border-hairline bg-cream p-5 sm:mt-16 sm:p-7"
       >
         <div className="grid gap-5 sm:grid-cols-3">
           <div>
@@ -193,7 +280,10 @@ export default function HomePage() {
             </h2>
             <p className="mt-1 text-sm text-muted">
               Check out without creating an account across Lahore, Karachi, and
-              Islamabad.
+              Islamabad.{" "}
+              <Link href="/shipping" className="font-semibold text-plum hover:underline">
+                Delivery details
+              </Link>
             </p>
           </div>
           <div>
@@ -201,8 +291,12 @@ export default function HomePage() {
               Transparent PKR Pricing
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Flat PKR 250 delivery under PKR 7,000, and free delivery at PKR
-              7,000 or more.
+              Flat PKR 250 shipping below PKR 7,000, and free delivery at PKR
+              7,000 or more. Use{" "}
+              <code className="rounded bg-ivory px-1 font-mono text-xs text-plum">
+                WELCOME10
+              </code>{" "}
+              for 10% off demo orders.
             </p>
           </div>
           <div>
@@ -210,8 +304,11 @@ export default function HomePage() {
               7-Day Demo Returns
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Clear garment measurements in centimetres and a straightforward
-              return flow.
+              Clear garment measurements in centimetres and an easy return flow
+              for unworn pieces.{" "}
+              <Link href="/returns" className="font-semibold text-plum hover:underline">
+                Return policy
+              </Link>
             </p>
           </div>
         </div>
