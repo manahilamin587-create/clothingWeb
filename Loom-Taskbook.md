@@ -281,25 +281,25 @@ On a phone, search for Noor, choose Indigo M, add two and refresh. The cart stil
 
 Use the following fictional store policies as testable defaults. They are decisions for this portfolio project. A client must supply their rates, tax treatment, payment terms and policies.
 
-- [ ] **3.1  Build /checkout**
+- [x] **3.1  Build /checkout**
 
   Offer guest checkout first and optional sign-in. Collect name, delivery address, city, phone and email. Support Lahore, Karachi and Islamabad for the demo. Trim fields and validate on both client and server. Preserve safe inputs after errors.
 
   **Pass when** A guest can reach review without an account. An unsupported city gets a clear explanation before any order is created.
 
-- [ ] **3.2  Write one pricing function**
+- [x] **3.2  Write one pricing function**
 
   Use integer PKR for the demo. Subtotal is the sum of unit price times quantity. WELCOME10 discounts 10% of subtotal, rounded once to the nearest rupee, half up. Accept one active code per order. No stacking.
 
   **Pass when** Two Noor units cost 6,400 before discount and 5,760 after. Invalid or expired codes show a reason and give no discount.
 
-- [ ] **3.3  Apply delivery and review**
+- [x] **3.3  Apply delivery and review**
 
   Charge PKR 250 if the discounted merchandise value is below PKR 7,000. Otherwise shipping is free. Demo prices include any tax. Show the address, line items, discounts, delivery, payment method, terms and final amount with Edit links.
 
   **Pass when** Below 7,000 add 250. Exactly 7,000 ships free. Two Noor units with WELCOME10 give 6,010 due on delivery.
 
-- [ ] **3.4  Place a COD order**
+- [x] **3.4  Place a COD order**
 
   POST /api/orders with a unique checkout attempt key. Revalidate the quote and commit order, items, stock and history together using the transaction reference. Show a confirmation number, unpaid COD amount and delivery estimate.
 
@@ -313,25 +313,25 @@ Use the following fictional store policies as testable defaults. They are decisi
 
 Complete COD first. Build a separate test payment path so you can demonstrate failed, successful and repeated payment events without taking anyone's money.
 
-- [ ] **3.5  Protect confirmation and tracking**
+- [x] **3.5  Protect confirmation and tracking**
 
   Use a signed-in order history at /account/orders. For guests, create a random, expiring, revocable tracking link. Store only its digest. Use a minimal status view, redact logs, suppress referrer leakage and disable shared caching.
 
   **Pass when** Another customer receives no order data. An expired link fails. A public order number alone cannot reveal an address.
 
-- [ ] **3.6  Send reliable notifications**
+- [x] **3.6  Send reliable notifications**
 
   Insert a notification record in the order transaction. A background worker sends confirmation, dispatch and cancellation updates to a local mail inbox. Retry failures with a stable message key and bounded backoff.
 
   **Pass when** Stop the mail worker, place an order and restart it. The order survives. Only one confirmation is sent for that order.
 
-- [ ] **3.7  Build a test payment adapter**
+- [x] **3.7  Build a test payment adapter**
 
   Define start, verify and look-up operations. Use a local server-side simulator with success, decline, cancel and timeout. Isolate it from production. Use Safepay sandbox if eligible and available [10]. Never collect real card data.
 
   **Pass when** A declined test payment offers recovery. Visiting the success page alone leaves the order unpaid. Label simulated screens clearly.
 
-- [ ] **3.8  Process confirmed payment events**
+- [x] **3.8  Process confirmed payment events**
 
   For a provider sandbox, verify events with the provider's official method. Match the merchant, amount, currency and internal reference. Deduplicate events. For the simulator use trusted test fixtures to exercise the same order rules.
 
@@ -345,25 +345,25 @@ A simulator proves local logic only. Claim a gateway integration only after prov
 
 A store is useful to a client when staff can follow a sale from placement through delivery, cancellation or a return. Keep fulfillment and payment separate so COD orders stay accurate.
 
-- [ ] **3.9  Create the staff order queue**
+- [x] **3.9  Create the staff order queue**
 
   Add /admin/orders with status, date and order-number search. Open an order to see purchased item snapshots, shipping details, totals, payment state and a timestamped history. Restrict private details to authorized staff.
 
   **Pass when** The new COD purchase appears as placed and unpaid. Editing the current product price leaves the saved order unchanged.
 
-- [ ] **3.10  Dispatch and record payment**
+- [x] **3.10  Dispatch and record payment**
 
   Allow placed to packed, packed to shipped and shipped to delivered. Require a courier and tracking reference before shipping. Keep COD unpaid until staff confirm collection. Record staff ID and time with each change.
 
   **Pass when** An unpaid online order cannot ship. A COD order can ship before payment. The buyer sees dispatch status on their tracking page.
 
-- [ ] **3.11  Cancel and restore stock**
+- [x] **3.11  Cancel and restore stock**
 
   Let a verified customer request cancellation before dispatch. Staff can cancel placed or packed orders and trigger one stock restoration. For a paid order, open a refund record and reconcile before stating money has been returned.
 
   **Pass when** Cancel twice. Stock increases once. A second request has no new effect. A shipped order goes through returns instead.
 
-- [ ] **3.12  Manage a return request**
+- [x] **3.12  Manage a return request**
 
   Let a customer select delivered items and a reason within a demo seven-day period. Staff approve or decline, receive, inspect and record an outcome. Restore only accepted resellable units. Track any refund separately in test mode.
 

@@ -14,15 +14,20 @@ async function AdminDashboardContent() {
   const staff = await requireStaffPage();
   const supabase = await createServerSupabaseClient();
 
-  const [{ count: totalStyles }, { count: publishedStyles }, { count: totalSkus }] =
-    await Promise.all([
-      supabase.from("products").select("id", { count: "exact", head: true }),
-      supabase
-        .from("products")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "published"),
-      supabase.from("variants").select("id", { count: "exact", head: true }),
-    ]);
+  const [
+    { count: totalStyles },
+    { count: publishedStyles },
+    { count: totalSkus },
+    { count: totalOrders },
+  ] = await Promise.all([
+    supabase.from("products").select("id", { count: "exact", head: true }),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    supabase.from("variants").select("id", { count: "exact", head: true }),
+    supabase.from("orders").select("id", { count: "exact", head: true }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -48,7 +53,7 @@ async function AdminDashboardContent() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-hairline bg-cream p-5">
           <p className="font-mono text-xs uppercase tracking-wider text-muted">
             Total Styles (incl. drafts)
@@ -73,25 +78,37 @@ async function AdminDashboardContent() {
             {totalSkus ?? 0}
           </p>
         </div>
+        <div className="rounded-xl border border-hairline bg-cream p-5">
+          <p className="font-mono text-xs uppercase tracking-wider text-muted">
+            Orders Placed
+          </p>
+          <p className="mt-2 font-serif text-4xl font-semibold text-plum">
+            {totalOrders ?? 0}
+          </p>
+        </div>
       </div>
 
       <div className="rounded-xl border border-hairline bg-cream p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
-          Staff Permissions Active
+          Operations Console
         </h2>
         <p className="mt-2 text-sm text-muted">
-          Access to <code className="font-mono">/admin</code> and{" "}
-          <code className="font-mono">POST /api/admin/stock</code> is enforced
-          by both server-side <code className="font-mono">staff_members</code>{" "}
-          verification and PostgreSQL Row-Level Security. Full order queue,
-          product management, and inventory tools arrive in Phases 3 and 4.
+          Manage test orders, fulfillment states, COD payment collection,
+          simulated online holds, local email outbox delivery, cancellations,
+          and return inspections.
         </p>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link
+            href="/admin/orders"
+            className="inline-flex h-11 items-center justify-center rounded-md bg-plum px-5 text-sm font-semibold text-ivory hover:bg-plum-hover"
+          >
+            Open Order Queue &amp; Returns →
+          </Link>
           <Link
             href="/shop"
-            className="text-sm font-semibold text-plum hover:underline"
+            className="inline-flex h-11 items-center justify-center rounded-md border border-hairline bg-ivory px-5 text-sm font-medium text-ink hover:border-plum"
           >
-            View public storefront →
+            View public storefront
           </Link>
         </div>
       </div>

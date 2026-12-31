@@ -437,6 +437,15 @@ export function SiteHeader() {
                   </li>
                   <li>
                     <Link
+                      href="/account/orders"
+                      onClick={() => closeMenu(false)}
+                      className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-ink hover:bg-cream hover:text-plum"
+                    >
+                      My Orders
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
                       href="/help"
                       onClick={() => closeMenu(false)}
                       className="flex min-h-11 items-center rounded-md px-3 text-sm text-muted hover:bg-cream hover:text-ink"

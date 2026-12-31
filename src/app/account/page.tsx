@@ -88,8 +88,14 @@ async function AccountContent({
 
         <div className="mt-6 flex flex-wrap gap-3 border-t border-hairline pt-6">
           <Link
-            href="/shop"
+            href="/account/orders"
             className="inline-flex h-11 items-center justify-center rounded-md bg-plum px-5 text-sm font-semibold text-ivory hover:bg-plum-hover"
+          >
+            My Orders
+          </Link>
+          <Link
+            href="/shop"
+            className="inline-flex h-11 items-center justify-center rounded-md border border-plum bg-ivory px-5 text-sm font-semibold text-plum hover:bg-blush"
           >
             Browse collection
           </Link>
