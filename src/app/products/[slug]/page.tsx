@@ -21,9 +21,28 @@ export async function generateMetadata({
   if (!product) {
     return { title: "Style Not Found" };
   }
+  const primaryImage =
+    product.images[0]?.path ?? "/images/products/fallback.svg";
+  const description = `${product.name} in ${product.fabric}. ${product.description}`;
   return {
     title: product.name,
-    description: `${product.name} in ${product.fabric}. ${product.description}`,
+    description,
+    alternates: {
+      canonical: `/products/${product.slug}`,
+    },
+    openGraph: {
+      title: `${product.name} | Loom & Petal`,
+      description,
+      url: `/products/${product.slug}`,
+      images: [
+        {
+          url: primaryImage,
+          width: 800,
+          height: 1000,
+          alt: product.images[0]?.alt ?? product.name,
+        },
+      ],
+    },
   };
 }
 
@@ -46,8 +65,43 @@ export default async function ProductDetailPage({
     )
     .slice(0, 4);
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3100"
+  ).replace(/\/+$/, "");
+  const primaryImgPath =
+    product.images[0]?.path ?? "/images/products/fallback.svg";
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    sku: product.variants[0]?.sku ?? product.slug,
+    material: product.fabric,
+    category: product.category.name,
+    image: [`${siteUrl}${primaryImgPath}`],
+    brand: {
+      "@type": "Brand",
+      name: "Loom & Petal",
+    },
+    offers: {
+      "@type": "Offer",
+      url: `${siteUrl}/products/${product.slug}`,
+      priceCurrency: "PKR",
+      price: product.minPricePkr,
+      availability:
+        product.totalStock > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <nav aria-label="Breadcrumb" className="mb-6 text-xs text-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>

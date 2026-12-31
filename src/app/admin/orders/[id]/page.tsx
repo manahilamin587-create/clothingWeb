@@ -137,6 +137,13 @@ export default async function AdminOrderDetailPage({
             paymentMethod={order.payment_method as "cod" | "online_sim"}
             paymentStatus={order.payment_status}
             returns={returns}
+            pendingRefundIds={(refundsRes.data ?? [])
+              .filter((r) => r.status === "pending")
+              .map((r) => ({
+                id: r.id,
+                amount_pkr: r.amount_pkr,
+                reason: r.reason,
+              }))}
           />
 
           {/* Immutable Line Snapshots */}

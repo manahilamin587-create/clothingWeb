@@ -28,18 +28,22 @@ export function AdminOrderActions({
   paymentMethod,
   paymentStatus,
   returns,
+  pendingRefundIds = [],
 }: {
   orderId: string;
   fulfillmentStatus: string;
   paymentMethod: "cod" | "online_sim";
   paymentStatus: string;
   returns: AdminReturnRecord[];
+  pendingRefundIds?: { id: string; amount_pkr: number; reason: string }[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [courier, setCourier] = useState("TCS Express");
   const [trackingReference, setTrackingReference] = useState("");
   const [cancelReason, setCancelReason] = useState("Cancelled by staff");
+  const [manualRefundAmt, setManualRefundAmt] = useState("");
+  const [manualRefundReason, setManualRefundReason] = useState("Partial test refund");
   const [feedback, setFeedback] = useState<{
     type: "ok" | "error";
     message: string;
@@ -304,6 +308,138 @@ export function AdminOrderActions({
           </div>
         ) : null}
       </section>
+
+      {/* Manual Refund & Reconciliation Controls (for paid orders) */}
+      {paymentStatus === "paid" || paymentStatus === "refund_pending" ? (
+        <section className="rounded-2xl border border-hairline bg-cream p-5 sm:p-6">
+          <h2 className="font-serif text-xl font-semibold text-ink">
+            Test Refunds &amp; Reconciliation
+          </h2>
+          <p className="mt-1 text-xs text-muted">
+            Reconciled refunds reduce Net Collected on the Owner Dashboard.
+          </p>
+
+          {pendingRefundIds.length > 0 ? (
+            <div className="mt-3 space-y-2">
+              {pendingRefundIds.map((pr) => (
+                <div
+                  key={pr.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-ivory px-3 py-2 text-xs"
+                >
+                  <span>
+                    Pending refund: <strong>PKR {pr.amount_pkr}</strong> ·{" "}
+                    {pr.reason}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setFeedback(null);
+                      try {
+                        const res = await fetch("/api/admin/refunds", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "reconcile",
+                            refundId: pr.id,
+                          }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                          setFeedback({
+                            type: "error",
+                            message: data.error ?? "Failed to reconcile refund.",
+                          });
+                        } else {
+                          setFeedback({
+                            type: "ok",
+                            message: "Refund reconciled.",
+                          });
+                          router.refresh();
+                        }
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="h-8 rounded bg-plum px-3 text-xs font-semibold text-ivory hover:bg-plum-hover disabled:opacity-50"
+                  >
+                    Mark Reconciled
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <input
+              type="number"
+              min={1}
+              aria-label="Refund amount PKR"
+              value={manualRefundAmt}
+              onChange={(e) => setManualRefundAmt(e.target.value)}
+              placeholder="Amount PKR (e.g. 1000)"
+              className="h-10 rounded-md border border-hairline bg-white px-3 font-mono text-sm"
+            />
+            <input
+              type="text"
+              aria-label="Refund reason"
+              value={manualRefundReason}
+              onChange={(e) => setManualRefundReason(e.target.value)}
+              placeholder="Refund reason..."
+              className="h-10 rounded-md border border-hairline bg-white px-3 text-sm"
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                const amountPkr = Number.parseInt(manualRefundAmt, 10);
+                if (!Number.isInteger(amountPkr) || amountPkr <= 0) {
+                  setFeedback({
+                    type: "error",
+                    message: "Enter a positive integer PKR refund amount.",
+                  });
+                  return;
+                }
+                setBusy(true);
+                setFeedback(null);
+                try {
+                  const res = await fetch("/api/admin/refunds", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "record",
+                      orderId,
+                      amountPkr,
+                      reason: manualRefundReason.trim(),
+                      reconcile: true,
+                    }),
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    setFeedback({
+                      type: "error",
+                      message: data.error ?? "Failed to record refund.",
+                    });
+                  } else {
+                    setManualRefundAmt("");
+                    setFeedback({
+                      type: "ok",
+                      message: `Recorded & reconciled test refund of PKR ${amountPkr}.`,
+                    });
+                    router.refresh();
+                  }
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="h-10 rounded-md bg-plum px-4 text-xs font-semibold text-ivory hover:bg-plum-hover disabled:opacity-50"
+            >
+              Record &amp; Reconcile Refund
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {/* Return Inspections */}
       {returns.length > 0 ? (

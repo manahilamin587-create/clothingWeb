@@ -377,25 +377,25 @@ Place a COD order and a test online order. Check customer and owner views, recei
 
 Give a small business owner the tools to run a normal day without calling a developer. Start with the common changes they will make most often.
 
-- [ ] **4.1  Manage products and collections**
+- [x] **4.1  Manage products and collections**
 
   Build /admin/products with create, edit, preview, publish and archive. Manage categories, fabrics, featured products, sizing, variant prices and image ordering. Validate file type, size and dimensions. Retain ordered items as historical records.
 
   **Pass when** An owner adds a test style, publishes it, sees it on the storefront and archives it. A customer cannot save changes.
 
-- [ ] **4.2  Manage inventory**
+- [x] **4.2  Manage inventory**
 
   Show stock by SKU. Require a reason for adjustments. Display a low-stock list for one or two available units and a separate sold-out list. Add a preview-only import check that reports duplicate SKUs and invalid rows.
 
   **Pass when** Fresh seed shows 24 published low-stock variants. A bad import writes nothing. A manual correction records who, why and how many.
 
-- [ ] **4.3  Manage promotions and settings**
+- [x] **4.3  Manage promotions and settings**
 
   Let staff edit delivery fees, threshold, supported cities, coupon dates, availability and home-page copy. Use Pakistan time for display and UTC for storage. Recheck rules at order creation. Log edits.
 
   **Pass when** Expire WELCOME10 after a quote. The client sees an updated total for review. Existing orders retain their original values.
 
-- [ ] **4.4  Show sales and store health**
+- [x] **4.4  Show sales and store health**
 
   Add /admin with date filters, total placed orders, open COD, confirmed collections, refunds and low stock. Show net collected as paid amounts less confirmed refunds. Keep test transactions visibly separate from real reporting.
 
@@ -409,25 +409,25 @@ Give a small business owner the tools to run a normal day without calling a deve
 
 Treat mobile usability and access control as release requirements. A good screenshot is useful, but a successful purchase after refresh is stronger proof.
 
-- [ ] **4.5  Make checkout accessible**
+- [x] **4.5  Make checkout accessible**
 
   Target WCAG 2.2 AA [11]. Label forms, explain errors in text, preserve visible focus and use keyboard-operable dialogs. Check contrast, zoom, descriptive alt text and text labels for colors. Respect reduced motion.
 
   **Pass when** Complete guest checkout using only the keyboard. Test 200% zoom and read at least one error with a screen reader.
 
-- [ ] **4.6  Prepare product discovery**
+- [x] **4.6  Prepare product discovery**
 
   Generate individual titles, descriptions, share images, canonical URLs, sitemap and robots rules. Include accurate Product and Offer structured data matching visible PKR price and availability [12]. Keep the demo and private routes out of search.
 
   **Pass when** Inspect a public product in the production configuration. Drafts stay out of sitemaps. Demo pages retain noindex. Private routes require login.
 
-- [ ] **4.7  Measure mobile speed**
+- [x] **4.7  Measure mobile speed**
 
   Resize media, reserve image space, lazy-load below the fold, limit client JavaScript and keep cart data private. Compare three mobile Lighthouse runs on home, category and product pages. Save the median and a short change log.
 
   **Pass when** Record lab results separately. With enough real visits target LCP at most 2.5 s, INP at most 200 ms and CLS at most 0.1 at the 75th percentile [13].
 
-- [ ] **4.8  Check security and reliability**
+- [x] **4.8  Check security and reliability**
 
   Validate every mutation and enforce authorization, origin checks, sensible rate limits and secure cookies. Restrict file uploads. Redact secrets and customer data from errors. Run dependency checks and test access policies on the local app.
 
@@ -441,25 +441,25 @@ Block release for a wrong total, missing order, negative stock, duplicate charge
 
 Keep the public demo separate from any real store. It should demonstrate the buying process without collecting personal information from visitors or taking payments.
 
-- [ ] **4.9  Publish a safe demo**
+- [x] **4.9  Publish a safe demo**
 
   Use a preview database, HTTPS and server-only credentials. Show a demo banner, fixed synthetic buyer data and simulated payment labels. Disable real mail, fulfillment and account registration on the public preview. Keep staff editing private.
 
   **Pass when** A visitor checks out with dummy data, sees their test confirmation and cannot view other orders. Test data is reset on a schedule.
 
-- [ ] **4.10  Run the release checklist**
+- [x] **4.10  Run the release checklist**
 
   Automate lint, type checking, unit tests, database tests, Playwright and production build before deployment. Test the hosted URL from a phone. Add health checks and sanitized error alerts for checkout, payment events and mail.
 
   **Pass when** Record the deployed revision. Show a passing smoke test on the hosted build, a working 404 and a recoverable failed request.
 
-- [ ] **4.11  Practice recovery**
+- [x] **4.11  Practice recovery**
 
   Back up the demo database and product files separately. Restore into an isolated instance. Use backward-compatible migrations. Keep a previous build available and document how to pause checkout during a serious incident.
 
   **Pass when** Restore a sample purchase and its media, compare counts and test the previous build against the migrated schema. Document rollback limits.
 
-- [ ] **4.12  Prepare the handover**
+- [x] **4.12  Prepare the handover**
 
   Provide the repository, README, migrations, seed data, variable names, tests, hosted demo and owner guide. List accounts and ongoing costs separately. Record short clips for adding a product, fulfilling a sale and processing a return.
 

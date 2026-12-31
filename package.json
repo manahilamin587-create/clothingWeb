@@ -13,7 +13,10 @@
     "seed": "tsx scripts/seed-catalog.ts",
     "seed:sql": "tsx scripts/seed-catalog.ts --emit-sql",
     "media:placeholders": "tsx scripts/generate-placeholders.ts",
-    "staff:grant-owner": "tsx scripts/grant-owner.ts"
+    "staff:grant-owner": "tsx scripts/grant-owner.ts",
+    "backup:demo": "tsx scripts/backup-demo.ts",
+    "verify:backup": "tsx scripts/verify-backup-restore.ts",
+    "release:check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

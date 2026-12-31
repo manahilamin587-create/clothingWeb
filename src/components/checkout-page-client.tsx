@@ -278,9 +278,27 @@ export function CheckoutPageClient() {
               className="space-y-6 rounded-2xl border border-hairline bg-cream p-5 sm:p-7"
             >
               <div className="space-y-4">
-                <h2 className="font-serif text-2xl font-semibold text-ink">
-                  Contact &amp; Delivery Address
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-serif text-2xl font-semibold text-ink">
+                    Contact &amp; Delivery Address
+                  </h2>
+                  <button
+                    type="button"
+                    data-testid="fill-demo-buyer-btn"
+                    onClick={() => {
+                      setBuyerName("Amina Demo");
+                      setBuyerEmail("demo-buyer@loomdemo.test");
+                      setBuyerPhone("0300-0000000");
+                      setShippingAddress("House 10, Sample Street, Gulberg III");
+                      setCityInput("Lahore");
+                      setFieldErrors({});
+                      setFormError("");
+                    }}
+                    className="inline-flex h-9 items-center rounded-md border border-plum/40 bg-blush/60 px-3 text-xs font-semibold text-plum hover:bg-blush"
+                  >
+                    Use Sample Demo Details
+                  </button>
+                </div>
 
                 <div>
                   <label htmlFor="chk-name" className="block text-sm font-medium text-ink">

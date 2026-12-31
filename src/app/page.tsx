@@ -5,6 +5,7 @@ import {
   fetchCategories,
   type CatalogProduct,
 } from "@/lib/catalog";
+import { fetchStoreSettings } from "@/lib/store-settings";
 import { ProductCard } from "@/components/product-card";
 import { SafeProductImage } from "@/components/safe-product-image";
 
@@ -193,7 +194,9 @@ function HomeCatalogFallback() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const settings = await fetchStoreSettings();
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       {/* Primary Editorial Hero with Product Image */}
@@ -204,22 +207,19 @@ export default function HomePage() {
         <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:p-14">
           <div className="lg:col-span-7">
             <p className="font-mono text-xs uppercase tracking-[0.18em] text-blush">
-              Lahore Ready-to-Wear · Collection 01
+              {settings.hero_kicker}
             </p>
             <h1
               id="collection-story-heading"
               className="mt-3 font-serif text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
             >
-              The Summer Loom
+              {settings.hero_title}
               <span className="block italic text-blush">
-                Cut for quiet warmth.
+                {settings.hero_subtitle}
               </span>
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-ivory/90 sm:text-lg">
-              Small-batch kurtas, two-piece sets, shirts, and tailored trousers
-              woven in breathable cotton, lawn, cambric, and linen. Sized clearly
-              from S to L with per-size stock and straightforward cash on
-              delivery.
+              {settings.hero_body}
             </p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -9,6 +9,14 @@ import {
 } from "@/lib/checkout-security";
 import { simulatorPaymentAdapter } from "@/lib/payments";
 import { SUPPORTED_DEMO_CITIES } from "@/lib/pricing";
+import {
+  checkRateLimit,
+  getClientIp,
+  isPublicDemoStrict,
+  isSyntheticDemoEmail,
+  verifySameOrigin,
+} from "@/lib/request-guard";
+import { fetchStoreSettings } from "@/lib/store-settings";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const placeOrderSchema = z.object({
@@ -116,6 +124,38 @@ function mapDbErrorToResponse(message: string) {
 }
 
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { code: "FORBIDDEN_ORIGIN", error: "Cross-origin checkout request rejected." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(`orders:${ip}`, 40, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        code: "RATE_LIMITED",
+        error: "Too many checkout requests in a short period. Please wait a moment and try again.",
+      },
+      { status: 429, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const settings = await fetchStoreSettings();
+  if (settings.checkout_paused) {
+    return NextResponse.json(
+      {
+        code: "CHECKOUT_PAUSED",
+        error:
+          settings.checkout_pause_reason ||
+          "Checkout is temporarily paused for maintenance. Your bag has been preserved.",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -144,6 +184,20 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  if (isPublicDemoStrict() && !isSyntheticDemoEmail(data.buyerEmail)) {
+    return NextResponse.json(
+      {
+        code: "PUBLIC_DEMO_SYNTHETIC_ONLY",
+        error:
+          "Public demo mode does not collect personal emails. Use a synthetic demo address such as demo-buyer@loomdemo.test.",
+        fieldErrors: {
+          buyerEmail: "Use a synthetic address ending in @loomdemo.test.",
+        },
+      },
+      { status: 422, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   const supportedMatch = SUPPORTED_DEMO_CITIES.find(
     (c) => c.toLowerCase() === data.city.toLowerCase(),
   );

@@ -48,3 +48,6 @@ supabase/.temp
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database & media backups (never commit snapshots)
+/backups

@@ -33,13 +33,26 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3100";
+const IS_DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Loom & Petal — Lahore Ready-to-Wear",
     template: "%s | Loom & Petal",
   },
   description:
     "Loom & Petal is a fictional ready-to-wear boutique for Lahore featuring everyday cotton, lawn, cambric, and linen silhouettes.",
+  robots: IS_DEMO_MODE
+    ? { index: false, follow: false }
+    : { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    siteName: "Loom & Petal",
+    locale: "en_PK",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
