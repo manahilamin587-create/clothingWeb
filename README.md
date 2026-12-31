@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Loom & Petal (`loom-store`)
 
-## Getting Started
+A mobile-first ready-to-wear clothing storefront and owner operations app built with Next.js App Router, TypeScript, Tailwind CSS, and Supabase (PostgreSQL, Auth, Storage).
 
-First, run the development server:
+> **Demo Notice:** All products, pricing rules (PKR), and orders in this project are fictional demo data for portfolio and verification purposes. No real payments or parcels are processed.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Installed Versions
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Tool / Package | Version |
+| --- | --- |
+| Node.js | `v24.19.0` |
+| npm | `11.17.0` |
+| Git | `2.54.0` |
+| Next.js | `16.5.3` |
+| React / React DOM | `19.3.1` |
+| Tailwind CSS | `4.3.3` |
+| TypeScript | `^5` |
+| ESLint | `^10` (`eslint-config-next@16.5.3`) |
+| Vitest | `^5.1.2` |
+| Playwright | `^1.66.1` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quick Start
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy environment variables:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Install dependencies cleanly from the lockfile:
+   ```bash
+   npm ci
+   ```
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000).
 
-## Learn More
+## Verification Commands
 
-To learn more about Next.js, take a look at the following resources:
+| Script | Command | Purpose |
+| --- | --- | --- |
+| Lint | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
+| Typecheck | `npm run typecheck` | `next typegen && tsc --noEmit` |
+| Unit / Smoke Tests | `npm test` | Vitest suite (`tests/`) |
+| End-to-End Tests | `npm run test:e2e` | Playwright browser checks (`e2e/`) |
+| Production Build | `npm run build` | Next.js production bundle check |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Files
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `Loom-Taskbook.md` — Source-of-truth task checklist and reference spec
+- `Loom-Products.csv` — Unmodified seed catalog (24 styles, 144 SKUs)
+- `PROGRESS.md` — Per-task execution and verification log
+- `docs/brief.md` — One-page store brief (roles, pricing, paths, open issues)
