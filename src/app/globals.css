@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-ivory: #faf6f0;
+  --bg-cream: #f2eae1;
+  --bg-blush: #ebd7ce;
+  --ink-primary: #1e191b;
+  --ink-muted: #5a4f53;
+  --plum-primary: #4a1d33;
+  --plum-hover: #351324;
+  --border-hairline: #ddd1c5;
+  --status-available: #235d3f;
+  --status-alert: #9e3422;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ivory: var(--bg-ivory);
+  --color-cream: var(--bg-cream);
+  --color-blush: var(--bg-blush);
+  --color-ink: var(--ink-primary);
+  --color-muted: var(--ink-muted);
+  --color-plum: var(--plum-primary);
+  --color-plum-hover: var(--plum-hover);
+  --color-hairline: var(--border-hairline);
+  --color-available: var(--status-available);
+  --color-alert: var(--status-alert);
+  --font-serif: var(--font-cormorant);
+  --font-sans: var(--font-dm-sans);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background-color: var(--bg-ivory);
+  color: var(--ink-primary);
+  overflow-x: clip;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--plum-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

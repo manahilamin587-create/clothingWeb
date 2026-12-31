@@ -107,7 +107,7 @@ Plan the smallest store that can prove an actual purchase. The four tasks here a
 
   **Pass when** Show a complete phone path on paper or in Figma. Price, size and the primary action are easy to find.
 
-- [ ] **1.4  Build a clickable storefront shell**
+- [x] **1.4  Build a clickable storefront shell**
 
   Create the header, responsive menu, search entry, bag count, main region and footer. Add a home page with one collection story, a Shop now link and a real /shop route with an honest empty state.
 
