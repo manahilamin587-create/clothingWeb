@@ -1,0 +1,364 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 960" width="1680" height="960" role="img" aria-labelledby="title desc">
+  <title id="title">Loom &amp; Petal — 390px Mobile Shopping Path and 1440px Desktop Wireframes</title>
+  <desc id="desc">Visual wireframes for Home, Listing, Product Detail, Bag, Guest Checkout, and Owner Orders in Warm Ivory (#FAF6F0), Ink (#1E191B), and Deep Plum (#4A1D33).</desc>
+
+  <defs>
+    <style>
+      .bg { fill: #FAF6F0; }
+      .cream { fill: #F2EAE1; }
+      .blush { fill: #EBD7CE; }
+      .plum { fill: #4A1D33; }
+      .ink { fill: #1E191B; }
+      .muted { fill: #5A4F53; }
+      .white { fill: #FAF6F0; }
+      .line { stroke: #DDD1C5; stroke-width: 1.5; fill: none; }
+      .frame { fill: #FAF6F0; stroke: #4A1D33; stroke-width: 2; rx: 18; }
+      .serif { font-family: Georgia, 'Times New Roman', serif; }
+      .sans { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      .mono { font-family: ui-monospace, Consolas, monospace; }
+      .badge-ok { fill: #235D3F; }
+      .badge-warn { fill: #9E3422; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1680" height="960" fill="#F2EAE1" />
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1680" height="84" class="plum" />
+  <text x="40" y="38" class="serif white" font-size="24" font-weight="700" letter-spacing="2">LOOM &amp; PETAL</text>
+  <text x="40" y="62" class="sans" fill="#EBD7CE" font-size="13">TASK 1.3 WIREFRAME BOARD · COMPLETE 390 PX MOBILE PATH + 1440 PX DESKTOP ARCHITECTURE</text>
+  <text x="1640" y="48" text-anchor="end" class="mono" fill="#EBD7CE" font-size="12">IVORY #FAF6F0  |  INK #1E191B  |  PLUM #4A1D33</text>
+
+  <!-- Section label: 390px phone path -->
+  <text x="40" y="118" class="sans ink" font-size="14" font-weight="700" letter-spacing="1">A. COMPLETE 390 PX MOBILE JOURNEY (PRICE, SIZE &amp; PRIMARY ACTION ALWAYS ABOVE THE FOLD)</text>
+
+  <!-- 1. HOME (390px) -->
+  <g transform="translate(40, 136)">
+    <text x="0" y="-6" class="mono muted" font-size="11">01 / HOME (390px)</text>
+    <rect x="0" y="4" width="240" height="440" class="frame" />
+    <!-- Demo bar -->
+    <rect x="2" y="6" width="236" height="20" rx="16" class="blush" />
+    <text x="120" y="20" text-anchor="middle" class="sans ink" font-size="8.5" font-weight="600">DEMO STORE · FREE DELIVERY PKR 7,000+</text>
+    <!-- Header -->
+    <rect x="2" y="28" width="236" height="34" class="bg" />
+    <line x1="2" y1="62" x2="238" y2="62" class="line" />
+    <text x="14" y="49" class="sans ink" font-size="14">☰</text>
+    <text x="120" y="49" text-anchor="middle" class="serif ink" font-size="13" font-weight="700">Loom &amp; Petal</text>
+    <text x="196" y="49" class="sans ink" font-size="11">🔍</text>
+    <text x="218" y="49" class="sans plum" font-size="11" font-weight="700">🛍0</text>
+    <!-- Hero -->
+    <rect x="14" y="74" width="212" height="174" rx="10" class="plum" />
+    <text x="26" y="102" class="mono" fill="#EBD7CE" font-size="8.5">LAHORE READY-TO-WEAR</text>
+    <text x="26" y="132" class="serif white" font-size="22" font-weight="600">Summer Loom</text>
+    <text x="26" y="156" class="serif" fill="#EBD7CE" font-size="18" font-style="italic">Collection</text>
+    <text x="26" y="178" class="sans" fill="#FAF6F0" font-size="9.5">Breathable cotton, lawn &amp; linen</text>
+    <text x="26" y="191" class="sans" fill="#FAF6F0" font-size="9.5">tailored for everyday Lahore heat.</text>
+    <rect x="26" y="206" width="188" height="30" rx="6" class="bg" />
+    <text x="120" y="225" text-anchor="middle" class="sans plum" font-size="11" font-weight="700">Shop now →</text>
+    <!-- 4 Category Tiles -->
+    <text x="14" y="268" class="serif ink" font-size="13" font-weight="700">Categories</text>
+    <rect x="14" y="276" width="102" height="50" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="65" y="305" text-anchor="middle" class="sans ink" font-size="10.5" font-weight="600">Kurtas (6)</text>
+    <rect x="124" y="276" width="102" height="50" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="175" y="305" text-anchor="middle" class="sans ink" font-size="10.5" font-weight="600">Sets (6)</text>
+    <rect x="14" y="334" width="102" height="50" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="65" y="363" text-anchor="middle" class="sans ink" font-size="10.5" font-weight="600">Shirts (6)</text>
+    <rect x="124" y="334" width="102" height="50" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="175" y="363" text-anchor="middle" class="sans ink" font-size="10.5" font-weight="600">Trousers (5)</text>
+    <!-- Delivery Strip -->
+    <rect x="14" y="394" width="212" height="38" rx="8" class="blush" />
+    <text x="120" y="411" text-anchor="middle" class="sans ink" font-size="9" font-weight="600">COD · Lahore, Karachi &amp; Islamabad</text>
+    <text x="120" y="424" text-anchor="middle" class="sans muted" font-size="8.5">PKR 250 delivery · Free at PKR 7,000</text>
+  </g>
+
+  <!-- 2. LISTING (390px) -->
+  <g transform="translate(310, 136)">
+    <text x="0" y="-6" class="mono muted" font-size="11">02 / LISTING /shop (390px)</text>
+    <rect x="0" y="4" width="240" height="440" class="frame" />
+    <rect x="2" y="10" width="236" height="34" class="bg" />
+    <line x1="2" y1="44" x2="238" y2="44" class="line" />
+    <text x="14" y="31" class="sans ink" font-size="13">☰</text>
+    <text x="120" y="31" text-anchor="middle" class="serif ink" font-size="13" font-weight="700">Loom &amp; Petal</text>
+    <text x="216" y="31" class="sans plum" font-size="11" font-weight="700">🛍0</text>
+    <!-- Search & Filter -->
+    <rect x="14" y="54" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="24" y="72" class="sans muted" font-size="10">Search styles, fabric... (noor)</text>
+    <rect x="14" y="88" width="102" height="26" rx="6" class="cream" stroke="#4A1D33" />
+    <text x="65" y="105" text-anchor="middle" class="sans plum" font-size="9.5" font-weight="600">Filters (2)</text>
+    <rect x="124" y="88" width="102" height="26" rx="6" class="cream" stroke="#DDD1C5" />
+    <text x="175" y="105" text-anchor="middle" class="sans ink" font-size="9.5">Sort: Newest ▾</text>
+    <!-- 2-col product cards -->
+    <g transform="translate(14, 126)">
+      <rect x="0" y="0" width="100" height="114" rx="6" fill="#3B4F6B" />
+      <text x="50" y="60" text-anchor="middle" class="mono white" font-size="9">INDIGO / SAND</text>
+      <text x="0" y="128" class="sans ink" font-size="9.5" font-weight="600">Noor Cotton Kurta</text>
+      <text x="0" y="142" class="sans plum" font-size="10" font-weight="700">PKR 3,200</text>
+      <circle cx="6" cy="152" r="4" fill="#2A3E59" />
+      <circle cx="18" cy="152" r="4" fill="#C9B79C" />
+    </g>
+    <g transform="translate(126, 126)">
+      <rect x="0" y="0" width="100" height="114" rx="6" fill="#C7969B" />
+      <text x="50" y="60" text-anchor="middle" class="mono white" font-size="9">ROSE / SAGE</text>
+      <text x="0" y="128" class="sans ink" font-size="9.5" font-weight="600">Mehr Lawn Kurta</text>
+      <text x="0" y="142" class="sans plum" font-size="10" font-weight="700">PKR 2,950</text>
+      <circle cx="6" cy="152" r="4" fill="#C7969B" />
+      <circle cx="18" cy="152" r="4" fill="#8A9A84" />
+    </g>
+    <g transform="translate(14, 292)">
+      <rect x="0" y="0" width="100" height="90" rx="6" fill="#D5C8B8" />
+      <text x="0" y="104" class="sans ink" font-size="9.5" font-weight="600">Amal Linen Kurta</text>
+      <text x="0" y="118" class="sans plum" font-size="10" font-weight="700">PKR 4,400</text>
+    </g>
+    <g transform="translate(126, 292)">
+      <rect x="0" y="0" width="100" height="90" rx="6" fill="#323034" />
+      <rect x="6" y="6" width="54" height="16" rx="4" class="badge-warn" />
+      <text x="33" y="17" text-anchor="middle" class="sans white" font-size="8" font-weight="700">SOLD OUT</text>
+      <text x="0" y="104" class="sans ink" font-size="9.5" font-weight="600">Zia Pleated Pants</text>
+      <text x="0" y="118" class="sans muted" font-size="10">PKR 3,350</text>
+    </g>
+    <text x="120" y="432" text-anchor="middle" class="mono muted" font-size="9">Page 1 of 2 · 12 of 23 published</text>
+  </g>
+
+  <!-- 3. PRODUCT DETAIL (390px) -->
+  <g transform="translate(580, 136)">
+    <text x="0" y="-6" class="mono muted" font-size="11">03 / PRODUCT /products/noor (390px)</text>
+    <rect x="0" y="4" width="240" height="440" class="frame" />
+    <!-- Gallery -->
+    <rect x="14" y="18" width="212" height="148" rx="10" fill="#2A3E59" />
+    <text x="120" y="90" text-anchor="middle" class="serif white" font-size="14">Noor Cotton Kurta · Indigo</text>
+    <text x="120" y="108" text-anchor="middle" class="mono" fill="#EBD7CE" font-size="9">FRONT + DETAIL GALLERY · ZOOM</text>
+    <!-- Title + Price -->
+    <text x="14" y="186" class="serif ink" font-size="16" font-weight="700">Noor Cotton Kurta</text>
+    <text x="14" y="206" class="sans plum" font-size="15" font-weight="700">PKR 3,200</text>
+    <text x="116" y="206" class="sans muted" font-size="9.5">100% Cotton · Tax incl.</text>
+    <!-- Color -->
+    <text x="14" y="228" class="sans ink" font-size="9.5" font-weight="600">Color: Indigo</text>
+    <circle cx="24" cy="244" r="9" fill="#2A3E59" stroke="#4A1D33" stroke-width="2" />
+    <circle cx="48" cy="244" r="9" fill="#C9B79C" stroke="#DDD1C5" stroke-width="1.5" />
+    <!-- Sizes -->
+    <text x="14" y="274" class="sans ink" font-size="9.5" font-weight="600">Size</text>
+    <text x="226" y="274" text-anchor="end" class="sans plum" font-size="9" text-decoration="underline">Size guide (cm)</text>
+    <rect x="14" y="282" width="64" height="32" rx="6" class="cream" stroke="#DDD1C5" stroke-dasharray="3 2" />
+    <text x="46" y="302" text-anchor="middle" class="sans muted" font-size="10" text-decoration="line-through">S (0)</text>
+    <rect x="88" y="282" width="64" height="32" rx="6" class="plum" />
+    <text x="120" y="302" text-anchor="middle" class="sans white" font-size="10.5" font-weight="700">M</text>
+    <rect x="162" y="282" width="64" height="32" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="194" y="302" text-anchor="middle" class="sans ink" font-size="10.5">L</text>
+    <text x="14" y="328" class="sans badge-ok" font-size="9" font-weight="600">● 5 in stock · SKU LP01-IND-M</text>
+    <!-- Qty + Primary CTA -->
+    <rect x="14" y="340" width="76" height="36" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="52" y="362" text-anchor="middle" class="sans ink" font-size="11" font-weight="600">−   2   +</text>
+    <rect x="98" y="340" width="128" height="36" rx="6" class="plum" />
+    <text x="162" y="362" text-anchor="middle" class="sans white" font-size="11" font-weight="700">Add to bag</text>
+    <!-- Delivery note -->
+    <rect x="14" y="388" width="212" height="42" rx="6" class="blush" />
+    <text x="24" y="405" class="sans ink" font-size="8.5" font-weight="600">Est. delivery 2–4 days · Lahore/KHI/ISB</text>
+    <text x="24" y="419" class="sans muted" font-size="8.5">PKR 250 (Free ≥ PKR 7,000) · 7-day returns</text>
+  </g>
+
+  <!-- 4. CART (390px) -->
+  <g transform="translate(850, 136)">
+    <text x="0" y="-6" class="mono muted" font-size="11">04 / BAG /cart (390px)</text>
+    <rect x="0" y="4" width="240" height="440" class="frame" />
+    <text x="14" y="32" class="serif ink" font-size="16" font-weight="700">Your Bag (2)</text>
+    <line x1="14" y1="42" x2="226" y2="42" class="line" />
+    <!-- Item Card -->
+    <rect x="14" y="54" width="212" height="96" rx="8" fill="#FFFFFF" stroke="#DDD1C5" />
+    <rect x="24" y="64" width="52" height="72" rx="6" fill="#2A3E59" />
+    <text x="86" y="78" class="sans ink" font-size="10" font-weight="700">Noor Cotton Kurta</text>
+    <text x="86" y="92" class="sans muted" font-size="9">Indigo · Size M · LP01-IND-M</text>
+    <text x="86" y="108" class="sans plum" font-size="10" font-weight="700">PKR 6,400</text>
+    <rect x="86" y="116" width="66" height="22" rx="4" class="cream" stroke="#DDD1C5" />
+    <text x="119" y="131" text-anchor="middle" class="sans ink" font-size="9.5">−  2  +</text>
+    <text x="216" y="131" text-anchor="end" class="sans badge-warn" font-size="9">Remove</text>
+    <!-- Promo -->
+    <text x="14" y="172" class="sans ink" font-size="9.5" font-weight="600">Promo Code</text>
+    <rect x="14" y="178" width="144" height="30" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="24" y="197" class="mono ink" font-size="10">WELCOME10</text>
+    <rect x="164" y="178" width="62" height="30" rx="6" class="cream" stroke="#4A1D33" />
+    <text x="195" y="197" text-anchor="middle" class="sans plum" font-size="9.5" font-weight="700">Apply</text>
+    <!-- Server Quote Summary -->
+    <rect x="14" y="222" width="212" height="122" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="24" y="242" class="sans muted" font-size="9.5">Subtotal</text>
+    <text x="216" y="242" text-anchor="end" class="sans ink" font-size="9.5">PKR 6,400</text>
+    <text x="24" y="262" class="sans badge-ok" font-size="9.5">WELCOME10 (10%)</text>
+    <text x="216" y="262" text-anchor="end" class="sans badge-ok" font-size="9.5">− PKR 640</text>
+    <text x="24" y="282" class="sans muted" font-size="9.5">Delivery (Lahore)</text>
+    <text x="216" y="282" text-anchor="end" class="sans ink" font-size="9.5">PKR 250</text>
+    <line x1="24" y1="296" x2="216" y2="296" class="line" />
+    <text x="24" y="318" class="sans ink" font-size="12" font-weight="700">Total (Server Quote)</text>
+    <text x="216" y="318" text-anchor="end" class="sans plum" font-size="13" font-weight="700">PKR 6,010</text>
+    <text x="24" y="334" class="sans muted" font-size="8.5">Add PKR 1,240 more for free delivery</text>
+    <!-- CTA -->
+    <rect x="14" y="358" width="212" height="38" rx="8" class="plum" />
+    <text x="120" y="381" text-anchor="middle" class="sans white" font-size="11" font-weight="700">Continue as Guest →</text>
+    <text x="120" y="416" text-anchor="middle" class="sans plum" font-size="9.5" text-decoration="underline">Or sign in to save order history</text>
+  </g>
+
+  <!-- 5. CHECKOUT (390px) -->
+  <g transform="translate(1120, 136)">
+    <text x="0" y="-6" class="mono muted" font-size="11">05 / CHECKOUT /checkout (390px)</text>
+    <rect x="0" y="4" width="240" height="440" class="frame" />
+    <rect x="2" y="6" width="236" height="22" rx="14" class="blush" />
+    <text x="120" y="21" text-anchor="middle" class="sans ink" font-size="8.5" font-weight="600">GUEST CHECKOUT · TEST ORDERS ONLY</text>
+    <text x="14" y="48" class="serif ink" font-size="15" font-weight="700">Delivery Details</text>
+    <rect x="14" y="58" width="212" height="28" rx="5" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="22" y="76" class="sans ink" font-size="9.5">Full Name *</text>
+    <rect x="14" y="92" width="212" height="28" rx="5" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="22" y="110" class="sans ink" font-size="9.5">Phone &amp; Email *</text>
+    <rect x="14" y="126" width="212" height="28" rx="5" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="22" y="144" class="sans ink" font-size="9.5">Street Address *</text>
+    <rect x="14" y="160" width="212" height="28" rx="5" fill="#FFFFFF" stroke="#4A1D33" />
+    <text x="22" y="178" class="sans ink" font-size="9.5">City: Lahore (Lahore / KHI / ISB) ▾</text>
+    <!-- Payment -->
+    <text x="14" y="212" class="serif ink" font-size="14" font-weight="700">Payment</text>
+    <rect x="14" y="220" width="212" height="32" rx="6" class="blush" stroke="#4A1D33" />
+    <text x="24" y="240" class="sans ink" font-size="9.5" font-weight="700">◉ Cash on Delivery (COD)</text>
+    <rect x="14" y="258" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="24" y="276" class="sans muted" font-size="9">○ Simulated Online Payment (Test)</text>
+    <!-- Review -->
+    <rect x="14" y="298" width="212" height="74" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="24" y="316" class="sans ink" font-size="9.5" font-weight="700">Review · 2 × Noor Kurta (Indigo M)</text>
+    <text x="24" y="332" class="sans muted" font-size="8.5">Subtotal 6,400 − 640 + Delivery 250</text>
+    <text x="24" y="354" class="sans plum" font-size="12" font-weight="700">Due on Delivery: PKR 6,010</text>
+    <text x="216" y="354" text-anchor="end" class="sans plum" font-size="8.5" text-decoration="underline">Edit</text>
+    <!-- Primary Submit -->
+    <rect x="14" y="384" width="212" height="40" rx="8" class="plum" />
+    <text x="120" y="408" text-anchor="middle" class="sans white" font-size="11" font-weight="700">Place COD Order · PKR 6,010</text>
+  </g>
+
+  <!-- 6. OWNER ORDERS (390px) -->
+  <g transform="translate(1390, 136)">
+    <text x="0" y="-6" class="mono muted" font-size="11">06 / OWNER /admin/orders (390px)</text>
+    <rect x="0" y="4" width="240" height="440" class="frame" />
+    <rect x="2" y="6" width="236" height="36" rx="14" class="plum" />
+    <text x="16" y="29" class="serif white" font-size="12" font-weight="700">OWNER · ORDERS</text>
+    <text x="224" y="29" text-anchor="end" class="mono" fill="#EBD7CE" font-size="8.5">STAFF</text>
+    <!-- Filter pills -->
+    <rect x="14" y="52" width="54" height="22" rx="11" class="plum" />
+    <text x="41" y="66" text-anchor="middle" class="sans white" font-size="8.5">Placed</text>
+    <rect x="74" y="52" width="54" height="22" rx="11" class="cream" stroke="#DDD1C5" />
+    <text x="101" y="66" text-anchor="middle" class="sans ink" font-size="8.5">Packed</text>
+    <rect x="134" y="52" width="58" height="22" rx="11" class="cream" stroke="#DDD1C5" />
+    <text x="163" y="66" text-anchor="middle" class="sans ink" font-size="8.5">Shipped</text>
+    <!-- Order Card -->
+    <rect x="14" y="86" width="212" height="174" rx="8" fill="#FFFFFF" stroke="#4A1D33" stroke-width="1.5" />
+    <text x="24" y="106" class="mono ink" font-size="10" font-weight="700">LP-2026-0001</text>
+    <text x="216" y="106" text-anchor="end" class="sans plum" font-size="10.5" font-weight="700">PKR 6,010</text>
+    <rect x="24" y="114" width="52" height="16" rx="4" class="blush" />
+    <text x="50" y="125" text-anchor="middle" class="sans plum" font-size="8" font-weight="700">PLACED</text>
+    <rect x="82" y="114" width="76" height="16" rx="4" class="cream" />
+    <text x="120" y="125" text-anchor="middle" class="sans muted" font-size="8" font-weight="700">UNPAID COD</text>
+    <text x="24" y="148" class="sans ink" font-size="9">2 × LP01-IND-M (Stock: 5 → 3)</text>
+    <text x="24" y="162" class="sans muted" font-size="8.5">Guest · Lahore · 2 mins ago</text>
+    <rect x="24" y="176" width="192" height="30" rx="6" class="plum" />
+    <text x="120" y="195" text-anchor="middle" class="sans white" font-size="9.5" font-weight="700">1. Mark Packed</text>
+    <rect x="24" y="214" width="92" height="28" rx="6" class="cream" stroke="#DDD1C5" />
+    <text x="70" y="232" text-anchor="middle" class="sans ink" font-size="8.5">Add Tracking</text>
+    <rect x="124" y="214" width="92" height="28" rx="6" class="cream" stroke="#235D3F" />
+    <text x="170" y="232" text-anchor="middle" class="sans badge-ok" font-size="8.5" font-weight="600">Confirm COD</text>
+    <!-- History -->
+    <rect x="14" y="274" width="212" height="150" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="24" y="294" class="sans ink" font-size="9.5" font-weight="700">Audit Timeline</text>
+    <text x="24" y="314" class="mono muted" font-size="8.5">14:32 · placed (guest checkout)</text>
+    <text x="24" y="330" class="mono muted" font-size="8.5">14:32 · stock_move −2 LP01-IND-M</text>
+    <text x="24" y="346" class="mono muted" font-size="8.5">14:32 · outbox receipt queued</text>
+    <text x="24" y="378" class="sans muted" font-size="8.5">Cancel restores stock once.</text>
+    <text x="24" y="394" class="sans muted" font-size="8.5">Delivered COD stays unpaid until</text>
+    <text x="24" y="408" class="sans muted" font-size="8.5">owner confirms cash collection.</text>
+  </g>
+
+  <!-- Section B: 1440px Desktop Grid Summary -->
+  <text x="40" y="624" class="sans ink" font-size="14" font-weight="700" letter-spacing="1">B. 1440 PX DESKTOP LAYOUT PROPORTIONS (12-COLUMN CENTERED GRID · MAX-WIDTH 1280 PX)</text>
+
+  <!-- Desktop Home + Listing -->
+  <g transform="translate(40, 642)">
+    <text x="0" y="-6" class="mono muted" font-size="11">DESKTOP HOME (1440px) — Split Hero + 4-Col Categories</text>
+    <rect x="0" y="4" width="510" height="276" rx="12" class="bg" stroke="#4A1D33" stroke-width="1.5" />
+    <rect x="2" y="6" width="506" height="32" rx="10" class="bg" />
+    <line x1="2" y1="38" x2="508" y2="38" class="line" />
+    <text x="16" y="26" class="serif ink" font-size="13" font-weight="700">Loom &amp; Petal</text>
+    <text x="190" y="26" class="sans muted" font-size="9.5">Shop All   Kurtas   Sets   Shirts   Trousers</text>
+    <text x="492" y="26" text-anchor="end" class="sans plum" font-size="9.5" font-weight="600">Search  Account  Bag (0)</text>
+    <rect x="16" y="50" width="234" height="124" rx="8" class="plum" />
+    <text x="32" y="88" class="serif white" font-size="20">Summer Loom Story</text>
+    <text x="32" y="108" class="sans" fill="#EBD7CE" font-size="9.5">Small-batch Lahore ready-to-wear in cotton &amp; linen.</text>
+    <rect x="32" y="124" width="112" height="28" rx="6" class="bg" />
+    <text x="88" y="142" text-anchor="middle" class="sans plum" font-size="10" font-weight="700">Shop now →</text>
+    <rect x="262" y="50" width="232" height="124" rx="8" class="blush" />
+    <text x="378" y="116" text-anchor="middle" class="serif plum" font-size="13">Editorial Lookbook Frame</text>
+    <!-- 4 category tiles -->
+    <rect x="16" y="188" width="112" height="74" rx="6" class="cream" stroke="#DDD1C5" />
+    <text x="72" y="229" text-anchor="middle" class="sans ink" font-size="10" font-weight="600">Kurtas</text>
+    <rect x="138" y="188" width="112" height="74" rx="6" class="cream" stroke="#DDD1C5" />
+    <text x="194" y="229" text-anchor="middle" class="sans ink" font-size="10" font-weight="600">Sets</text>
+    <rect x="260" y="188" width="112" height="74" rx="6" class="cream" stroke="#DDD1C5" />
+    <text x="316" y="229" text-anchor="middle" class="sans ink" font-size="10" font-weight="600">Shirts</text>
+    <rect x="382" y="188" width="112" height="74" rx="6" class="cream" stroke="#DDD1C5" />
+    <text x="438" y="229" text-anchor="middle" class="sans ink" font-size="10" font-weight="600">Trousers</text>
+  </g>
+
+  <!-- Desktop Listing + Product -->
+  <g transform="translate(585, 642)">
+    <text x="0" y="-6" class="mono muted" font-size="11">DESKTOP SHOP &amp; PRODUCT (1440px) — Sidebar + 4-Col Grid / Sticky Buy Panel</text>
+    <rect x="0" y="4" width="510" height="276" rx="12" class="bg" stroke="#4A1D33" stroke-width="1.5" />
+    <!-- Left Sidebar -->
+    <rect x="14" y="18" width="102" height="246" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="24" y="38" class="sans ink" font-size="10" font-weight="700">Filters</text>
+    <text x="24" y="58" class="sans muted" font-size="8.5">Category</text>
+    <text x="24" y="76" class="sans muted" font-size="8.5">Color + Size</text>
+    <text x="24" y="94" class="sans muted" font-size="8.5">Fabric</text>
+    <text x="24" y="112" class="sans muted" font-size="8.5">In stock only</text>
+    <text x="24" y="130" class="sans muted" font-size="8.5">Price PKR</text>
+    <!-- 4-col mini grid -->
+    <rect x="130" y="18" width="84" height="114" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <rect x="222" y="18" width="84" height="114" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <rect x="314" y="18" width="84" height="114" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <rect x="406" y="18" width="88" height="114" rx="6" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="172" y="80" text-anchor="middle" class="mono muted" font-size="8.5">Card 1</text>
+    <text x="264" y="80" text-anchor="middle" class="mono muted" font-size="8.5">Card 2</text>
+    <text x="356" y="80" text-anchor="middle" class="mono muted" font-size="8.5">Card 3</text>
+    <text x="450" y="80" text-anchor="middle" class="mono muted" font-size="8.5">Card 4</text>
+    <!-- PDP preview strip -->
+    <rect x="130" y="146" width="212" height="118" rx="8" fill="#2A3E59" />
+    <text x="236" y="208" text-anchor="middle" class="serif white" font-size="13">PDP 7-Col Gallery + Zoom</text>
+    <rect x="352" y="146" width="142" height="118" rx="8" class="cream" stroke="#4A1D33" />
+    <text x="364" y="168" class="serif ink" font-size="11" font-weight="700">PKR 3,200</text>
+    <text x="364" y="186" class="sans muted" font-size="8.5">Indigo · [S] [M] [L]</text>
+    <rect x="364" y="202" width="118" height="28" rx="5" class="plum" />
+    <text x="423" y="220" text-anchor="middle" class="sans white" font-size="9.5" font-weight="700">Add to bag</text>
+  </g>
+
+  <!-- Desktop Checkout & Owner -->
+  <g transform="translate(1130, 642)">
+    <text x="0" y="-6" class="mono muted" font-size="11">DESKTOP CHECKOUT &amp; OWNER QUEUE (1440px)</text>
+    <rect x="0" y="4" width="500" height="276" rx="12" class="bg" stroke="#4A1D33" stroke-width="1.5" />
+    <!-- Top half: 7/5 Checkout -->
+    <rect x="14" y="18" width="286" height="112" rx="8" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="26" y="40" class="serif ink" font-size="12" font-weight="700">7-Col Guest Checkout Form &amp; Review</text>
+    <text x="26" y="60" class="sans muted" font-size="9">Contact · Lahore/KHI/ISB Address · COD / Test Payment</text>
+    <rect x="26" y="78" width="176" height="30" rx="6" class="plum" />
+    <text x="114" y="97" text-anchor="middle" class="sans white" font-size="9.5" font-weight="700">Place COD Order</text>
+    <rect x="312" y="18" width="174" height="112" rx="8" class="cream" stroke="#DDD1C5" />
+    <text x="324" y="40" class="sans ink" font-size="10" font-weight="700">5-Col Sticky Quote</text>
+    <text x="324" y="60" class="sans muted" font-size="9">Subtotal: PKR 6,400</text>
+    <text x="324" y="76" class="sans badge-ok" font-size="9">WELCOME10: −640</text>
+    <text x="324" y="92" class="sans muted" font-size="9">Delivery: PKR 250</text>
+    <text x="324" y="114" class="sans plum" font-size="11" font-weight="700">Total: PKR 6,010</text>
+    <!-- Bottom half: Owner Table -->
+    <rect x="14" y="144" width="104" height="120" rx="8" class="plum" />
+    <text x="26" y="168" class="serif white" font-size="11" font-weight="700">Admin Nav</text>
+    <text x="26" y="188" class="sans" fill="#EBD7CE" font-size="8.5">Overview</text>
+    <text x="26" y="204" class="sans white" font-size="8.5" font-weight="700">▸ Orders</text>
+    <text x="26" y="220" class="sans" fill="#EBD7CE" font-size="8.5">Products</text>
+    <text x="26" y="236" class="sans" fill="#EBD7CE" font-size="8.5">Inventory</text>
+    <text x="26" y="252" class="sans" fill="#EBD7CE" font-size="8.5">Settings</text>
+    <rect x="130" y="144" width="356" height="120" rx="8" fill="#FFFFFF" stroke="#DDD1C5" />
+    <text x="144" y="166" class="sans ink" font-size="10" font-weight="700">Owner Orders Table + Slide-over Dispatch Drawer</text>
+    <line x1="144" y1="176" x2="472" y2="176" class="line" />
+    <text x="144" y="196" class="mono muted" font-size="8.5">REF           ITEMS   TOTAL      STATUS    PAYMENT</text>
+    <text x="144" y="218" class="mono ink" font-size="8.5">LP-2026-0001  2×IND-M PKR 6,010  Placed    Unpaid COD</text>
+    <text x="144" y="238" class="mono muted" font-size="8.5">Actions: Pack → Ship (Courier + Ref) → Deliver → Confirm COD</text>
+  </g>
+</svg>

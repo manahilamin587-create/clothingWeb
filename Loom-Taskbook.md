@@ -101,7 +101,7 @@ Plan the smallest store that can prove an actual purchase. The four tasks here a
 
   **Pass when** A clean npm ci works. Lint, typecheck, the smoke test and the production build pass locally.
 
-- [ ] **1.3  Design the mobile layout**
+- [x] **1.3  Design the mobile layout**
 
   Sketch home, listing, product, cart, checkout and owner orders at 390 and 1440 px. Use warm ivory, ink and plum with a serif display face, simple body text, consistent spacing and visible keyboard focus.
 
