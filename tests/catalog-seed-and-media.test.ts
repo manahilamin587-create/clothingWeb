@@ -3,17 +3,24 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseAndValidateCatalogCsv } from "@/lib/catalog-csv";
 import {
+  DEMO_CAMPAIGN_CONCEPT_ASSETS,
+  DEMO_CONCEPT_USAGE,
+  DEMO_PRODUCT_CONCEPT_ASSETS,
+  findDemoProductAsset,
+} from "@/lib/demo-assets";
+import {
   buildLocalMediaPair,
   FALLBACK_PRODUCT_IMAGE_PATH,
   PRODUCT_IMAGE_HEIGHT,
   PRODUCT_IMAGE_WIDTH,
+  resolveProductImageRecord,
   resolveSafeMediaPath,
 } from "@/lib/media";
 
 const HEADER =
   "slug,name,category,description,fabric,color,size,sku,price_pkr,currency,stock,image_key,status";
 
-describe("Task 1.7 CSV parser & validator", () => {
+describe("Catalog CSV parser & validator", () => {
   it("parses Loom-Products.csv into 4 categories, 24 styles, 144 SKUs, and 48 color image keys", () => {
     const csv = fs.readFileSync(
       path.resolve(process.cwd(), "Loom-Products.csv"),
@@ -57,18 +64,24 @@ describe("Task 1.7 CSV parser & validator", () => {
   });
 });
 
-describe("Task 1.8 local product media resolution", () => {
-  it("resolves all 48 CSV color keys to existing front and detail SVG files with fixed 800x1000 dimensions", () => {
+describe("Local product and campaign media resolution", () => {
+  it("resolves all 46 published colourways to 92 concept WebPs while keeping the 2 draft colourways private on SVGs", () => {
     const csv = fs.readFileSync(
       path.resolve(process.cwd(), "Loom-Products.csv"),
       "utf8",
     );
     const catalog = parseAndValidateCatalogCsv(csv);
     const publicDir = path.resolve(process.cwd(), "public");
+    const draftSlugs = new Set(
+      catalog.products.filter((p) => p.status !== "published").map((p) => p.slug),
+    );
 
     expect(
       fs.existsSync(path.join(publicDir, FALLBACK_PRODUCT_IMAGE_PATH)),
     ).toBe(true);
+
+    let mappedWebpCount = 0;
+    let draftSvgCount = 0;
 
     for (const spec of catalog.imageSpecs) {
       const [front, detail] = buildLocalMediaPair({
@@ -78,13 +91,113 @@ describe("Task 1.8 local product media resolution", () => {
         fabric: spec.fabric,
       });
 
-      expect(front.width).toBe(PRODUCT_IMAGE_WIDTH);
-      expect(front.height).toBe(PRODUCT_IMAGE_HEIGHT);
+      const mappedFront = findDemoProductAsset(spec.imageKey, "front");
+      const mappedDetail = findDemoProductAsset(spec.imageKey, "detail");
+
+      if (draftSlugs.has(spec.productSlug)) {
+        // Unpublished draft assets must remain private and never be published to public/
+        expect(mappedFront).toBeUndefined();
+        expect(mappedDetail).toBeUndefined();
+        expect(front.path.endsWith(".svg")).toBe(true);
+        expect(detail.path.endsWith(".svg")).toBe(true);
+        expect(
+          fs.existsSync(
+            path.join(publicDir, `/images/products/${spec.imageKey}-front.webp`),
+          ),
+        ).toBe(false);
+        draftSvgCount += 2;
+      } else {
+        expect(mappedFront).toBeDefined();
+        expect(mappedDetail).toBeDefined();
+        expect(front.path).toBe(mappedFront!.path);
+        expect(front.width).toBe(mappedFront!.width);
+        expect(front.height).toBe(mappedFront!.height);
+        expect(front.alt).toBe(mappedFront!.alt);
+        expect(front.usageRights).toBe(DEMO_CONCEPT_USAGE);
+
+        expect(detail.path).toBe(mappedDetail!.path);
+        expect(detail.width).toBe(mappedDetail!.width);
+        expect(detail.height).toBe(mappedDetail!.height);
+        expect(detail.alt).toBe(mappedDetail!.alt);
+        expect(detail.usageRights).toBe(DEMO_CONCEPT_USAGE);
+        mappedWebpCount += 2;
+      }
+
       expect(front.sortPosition).toBe(0);
       expect(detail.sortPosition).toBe(1);
       expect(fs.existsSync(path.join(publicDir, front.path))).toBe(true);
       expect(fs.existsSync(path.join(publicDir, detail.path))).toBe(true);
     }
+
+    expect(mappedWebpCount).toBe(DEMO_PRODUCT_CONCEPT_ASSETS.length);
+    expect(mappedWebpCount).toBe(92);
+    expect(draftSvgCount).toBe(4);
+  });
+
+  it("verifies all 6 campaign WebP assets exist on disk", () => {
+    const publicDir = path.resolve(process.cwd(), "public");
+    for (const asset of Object.values(DEMO_CAMPAIGN_CONCEPT_ASSETS)) {
+      expect(fs.existsSync(path.join(publicDir, asset.path))).toBe(true);
+    }
+  });
+
+  it("upgrades legacy mapped demo SVG rows to WebP while preserving custom uploads and draft assets", () => {
+    const upgradedFeatured = resolveProductImageRecord({
+      imageKey: "noor-cotton-kurta-indigo",
+      sortPosition: 0,
+      path: "/images/products/noor-cotton-kurta-indigo-front.svg",
+      alt: "Legacy alt",
+      width: 800,
+      height: 1000,
+    });
+    expect(upgradedFeatured.path).toBe(
+      "/images/products/noor-cotton-kurta-indigo-front.webp",
+    );
+    expect(upgradedFeatured.width).toBe(1122);
+    expect(upgradedFeatured.height).toBe(1402);
+
+    const upgradedCatalog = resolveProductImageRecord({
+      imageKey: "mehr-lawn-kurta-rose",
+      sortPosition: 1,
+      path: "/images/products/mehr-lawn-kurta-rose-detail.svg",
+      alt: "Legacy alt",
+      width: 800,
+      height: 1000,
+    });
+    expect(upgradedCatalog.path).toBe(
+      "/images/products/mehr-lawn-kurta-rose-detail.webp",
+    );
+    expect(upgradedCatalog.width).toBe(800);
+    expect(upgradedCatalog.height).toBe(1000);
+    expect(upgradedCatalog.alt).toContain("Mehr Lawn Kurta in Rose");
+
+    // Genuine custom non-SVG uploaded asset stays untouched
+    const customUpload = resolveProductImageRecord({
+      imageKey: "noor-cotton-kurta-indigo",
+      sortPosition: 0,
+      path: "/images/products/custom-merchant-photo-01.webp",
+      alt: "Merchant studio photograph",
+      width: 1200,
+      height: 1500,
+      usageRights: "Owned studio photography",
+    });
+    expect(customUpload.path).toBe("/images/products/custom-merchant-photo-01.webp");
+    expect(customUpload.alt).toBe("Merchant studio photograph");
+    expect(customUpload.width).toBe(1200);
+    expect(customUpload.usageRights).toBe("Owned studio photography");
+
+    // Unpublished draft remains SVG
+    const draftAsset = resolveProductImageRecord({
+      imageKey: "rida-summer-pants-indigo",
+      sortPosition: 0,
+      path: "/images/products/rida-summer-pants-indigo-front.svg",
+      alt: "Rida Summer Pants in Indigo — front view",
+      width: 800,
+      height: 1000,
+    });
+    expect(draftAsset.path).toBe(
+      "/images/products/rida-summer-pants-indigo-front.svg",
+    );
   });
 
   it("falls back safely for missing or invalid image paths", () => {

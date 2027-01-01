@@ -442,6 +442,46 @@ export function CheckoutPageClient() {
         </div>
       </div>
 
+      {/* Two-step editorial checkout progress */}
+      <ol
+        aria-label="Checkout progress"
+        className="flex items-center gap-3 text-xs font-medium"
+      >
+        <li
+          className={`flex items-center gap-2 ${
+            step === "details" ? "text-plum" : "text-available"
+          }`}
+        >
+          <span
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-semibold ${
+              step === "details"
+                ? "bg-plum text-ivory"
+                : "bg-available/15 text-available"
+            }`}
+          >
+            {step === "review" ? "✓" : "1"}
+          </span>
+          <span>Delivery &amp; Payment</span>
+        </li>
+        <li aria-hidden="true" className="h-px w-8 bg-hairline" />
+        <li
+          className={`flex items-center gap-2 ${
+            step === "review" ? "text-plum" : "text-muted"
+          }`}
+        >
+          <span
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-semibold ${
+              step === "review"
+                ? "bg-plum text-ivory"
+                : "border border-hairline bg-cream text-muted"
+            }`}
+          >
+            2
+          </span>
+          <span>Review &amp; Confirm</span>
+        </li>
+      </ol>
+
       {sessionWarning ? (
         <div
           role="alert"

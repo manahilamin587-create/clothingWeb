@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   FALLBACK_PRODUCT_IMAGE_PATH,
   PRODUCT_IMAGE_HEIGHT,
@@ -14,9 +14,12 @@ interface SafeProductImageProps {
   alt: string;
   width?: number;
   height?: number;
+  fill?: boolean;
   className?: string;
+  style?: CSSProperties;
   priority?: boolean;
   sizes?: string;
+  quality?: number;
 }
 
 export function SafeProductImage({
@@ -24,9 +27,12 @@ export function SafeProductImage({
   alt,
   width = PRODUCT_IMAGE_WIDTH,
   height = PRODUCT_IMAGE_HEIGHT,
+  fill = false,
   className = "h-full w-full object-cover",
+  style,
   priority = false,
   sizes,
+  quality = 85,
 }: SafeProductImageProps) {
   const initial = resolveSafeMediaPath(src);
   const [currentSrc, setCurrentSrc] = useState(initial);
@@ -37,6 +43,28 @@ export function SafeProductImage({
     setCurrentSrc(initial);
   }
 
+  const handleError = () => {
+    if (currentSrc !== FALLBACK_PRODUCT_IMAGE_PATH) {
+      setCurrentSrc(FALLBACK_PRODUCT_IMAGE_PATH);
+    }
+  };
+
+  if (fill) {
+    return (
+      <Image
+        src={currentSrc}
+        alt={alt}
+        fill
+        priority={priority}
+        sizes={sizes ?? "100vw"}
+        quality={quality}
+        style={style}
+        className={className}
+        onError={handleError}
+      />
+    );
+  }
+
   return (
     <Image
       src={currentSrc}
@@ -45,12 +73,10 @@ export function SafeProductImage({
       height={height}
       priority={priority}
       sizes={sizes}
+      quality={quality}
+      style={style}
       className={className}
-      onError={() => {
-        if (currentSrc !== FALLBACK_PRODUCT_IMAGE_PATH) {
-          setCurrentSrc(FALLBACK_PRODUCT_IMAGE_PATH);
-        }
-      }}
+      onError={handleError}
     />
   );
 }

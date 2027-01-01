@@ -1,5 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { resolveSafeMediaPath } from "@/lib/media";
+import { resolveProductImageRecord } from "@/lib/media";
 
 export const PAGE_SIZE = 12;
 
@@ -54,7 +54,15 @@ export interface CatalogProduct {
   coverImage: {
     path: string;
     alt: string;
+    width?: number;
+    height?: number;
   };
+  hoverImage?: {
+    path: string;
+    alt: string;
+    width: number;
+    height: number;
+  } | null;
 }
 
 export interface CatalogFilterInput {
@@ -207,17 +215,29 @@ function hydrateProduct(row: RawProductRow): CatalogProduct {
     });
 
   const images: CatalogImage[] = [...(row.product_images ?? [])]
-    .map((img) => ({
-      id: img.id,
-      color: img.color,
-      imageKey: img.image_key,
-      path: resolveSafeMediaPath(img.path),
-      alt: img.alt,
-      width: img.width,
-      height: img.height,
-      sortPosition: img.sort_position,
-      usageRights: img.usage_rights,
-    }))
+    .map((img) => {
+      const resolved = resolveProductImageRecord({
+        imageKey: img.image_key,
+        sortPosition: img.sort_position,
+        path: img.path,
+        alt: img.alt,
+        width: img.width,
+        height: img.height,
+        usageRights: img.usage_rights,
+        fallbackAlt: `${row.name} in ${img.color}`,
+      });
+      return {
+        id: img.id,
+        color: img.color,
+        imageKey: img.image_key,
+        path: resolved.path,
+        alt: resolved.alt,
+        width: resolved.width,
+        height: resolved.height,
+        sortPosition: img.sort_position,
+        usageRights: resolved.usageRights,
+      };
+    })
     .sort((a, b) => {
       if (a.sortPosition !== b.sortPosition) return a.sortPosition - b.sortPosition;
       return a.color.localeCompare(b.color);
@@ -233,9 +253,19 @@ function hydrateProduct(row: RawProductRow): CatalogProduct {
   );
 
   const firstColor = colors[0];
-  const preferredCover =
-    images.find((i) => i.color === firstColor && i.sortPosition === 0) ??
-    images[0];
+  const firstColorImages = images
+    .filter((i) => i.color === firstColor)
+    .sort((a, b) => a.sortPosition - b.sortPosition);
+  const preferredCover = firstColorImages[0] ?? images[0];
+  const preferredHover = firstColorImages[1] ?? null;
+
+  const fallbackCover = resolveProductImageRecord({
+    path: preferredCover?.path,
+    alt: preferredCover?.alt,
+    width: preferredCover?.width,
+    height: preferredCover?.height,
+    fallbackAlt: `${row.name} — front view`,
+  });
 
   return {
     id: row.id,
@@ -261,9 +291,19 @@ function hydrateProduct(row: RawProductRow): CatalogProduct {
     colors,
     sizes,
     coverImage: {
-      path: resolveSafeMediaPath(preferredCover?.path),
-      alt: preferredCover?.alt ?? `${row.name} — front view`,
+      path: fallbackCover.path,
+      alt: fallbackCover.alt,
+      width: fallbackCover.width,
+      height: fallbackCover.height,
     },
+    hoverImage: preferredHover
+      ? {
+          path: preferredHover.path,
+          alt: preferredHover.alt,
+          width: preferredHover.width,
+          height: preferredHover.height,
+        }
+      : null,
   };
 }
 

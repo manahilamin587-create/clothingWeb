@@ -5,12 +5,14 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-20_Tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-22_Tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-E2E_Verified-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 
-**Loom & Petal** is a full-stack, mobile-first ready-to-wear clothing e-commerce platform and store operations console built for a fictional Lahore apparel label. It demonstrates production-grade shopping, server-authoritative pricing, concurrency-safe inventory locking, Cash on Delivery (COD) order fulfillment, return inspection, and role-based store administration in Pakistani Rupees (PKR).
+**Loom & Petal** is a full-stack, mobile-first ready-to-wear clothing e-commerce platform and store operations console built for a fictional Lahore apparel label. It demonstrates production-grade shopping, editorial storefront design, server-authoritative pricing, concurrency-safe inventory locking, Cash on Delivery (COD) order fulfillment, return inspection, and role-based store administration in Pakistani Rupees (PKR).
 
-> **Demo Disclosure:** Loom & Petal is an independent portfolio demonstration project. All products, pricing, accounts, and orders use synthetic data. Online checkout uses an isolated server-side payment simulator (no real charges or card collection), and transactional notifications are captured in a local database mail inbox rather than sent to external recipients.
+![Loom & Petal Editorial Homepage](docs/screenshots/homepage.png)
+
+> **Demo Disclosure:** Loom & Petal is an independent portfolio demonstration project. All products, pricing, accounts, and orders use synthetic data. Featured product and campaign visuals are AI-generated portfolio concept assets (not real physical garment photography). Online checkout uses an isolated server-side payment simulator (no real charges or card collection), and transactional notifications are captured in a local database mail inbox rather than sent to external recipients.
 
 ---
 
@@ -68,13 +70,20 @@ Loom & Petal solves the full operational loop of an apparel boutique:
 
 ## 4. Website Preview
 
-> *Note on media assets: The screenshots below were captured from the live local production build using synthetic demo data and generated studio-style placeholder garment visuals. A structured photography replacement checklist is maintained in [docs/missing-media-assets.md](docs/missing-media-assets.md).*
+> *Note on media assets: The screenshots below were captured from the live local production build using synthetic demo data. All 23 published styles (46 colourways, 92 front+detail WebPs) and all 6 editorial campaign banners use AI-generated portfolio concept imagery (`ai_generated_concept`, tracked in [docs/missing-media-assets.md](docs/missing-media-assets.md)). Draft style `rida-summer-pants` remains unpublished and private.*
 
-### Storefront — Homepage & Mobile Layout
+### Storefront — Editorial Homepage & Mobile Layout
 
 | Desktop Homepage (1440 px) | Mobile Homepage (390 px) |
 | --- | --- |
 | ![Desktop Homepage](docs/screenshots/homepage.png) | ![Mobile Homepage](docs/screenshots/mobile-responsive.png) |
+
+<details>
+<summary>View full-length desktop homepage editorial scroll</summary>
+
+![Full Desktop Homepage](docs/screenshots/homepage-full.png)
+
+</details>
 
 ### Product Discovery — Catalog & Product Detail
 
@@ -100,10 +109,10 @@ Loom & Petal solves the full operational loop of an apparel boutique:
 
 ## 5. Customer-Facing Features
 
-- **Editorial Homepage (`/`):** Garment-first hero card dynamically driven by live published featured inventory (with automatic fallback if archived or sold out), photographic category tiles, featured picks, new arrivals, and dynamic delivery/promotion summaries.
-- **Variant-Accurate Catalog (`/shop`, `/collections/[slug]`):** Case-insensitive search across product name, fabric, and category; combined color, size, fabric, price range, and in-stock filters matched against the exact same variant; stable pagination and URL-preserved browser Back history.
-- **Rich Product Detail (`/products/[slug]`):** Color-switched galleries with zoom lightbox, per-color size availability (sold-out sizes visibly disabled, customer-friendly `In stock` / `Only N left` / `Sold out` labels), quantity stepper capped to real stock, keyboard-accessible Size Guide modal in centimetres, care notes, and related products. Draft and archived slugs return true HTTP `404`.
-- **Favorites & Persistent Bag (`/wishlist`, `/cart`):** Local guest storage that merges cleanly once on sign-in into user-owned database tables without duplicating quantities, undo-remove recovery, and live stale-stock/price conflict detection before checkout.
+- **Editorial Homepage (`/`):** Full-width campaign hero with dynamic featured CTA (linked to live in-stock inventory with automatic fallback), four photographic category tiles, curated featured collection, verandah editorial feature banner, new arrivals, brand story, and dynamic delivery/promotion summaries.
+- **Variant-Accurate Catalog (`/shop`, `/collections/[slug]`):** Frameless 4:5 editorial product cards with hover detail-view switching, interactive on-card color swatch previews, quick-view modal with mandatory size selection, breadcrumb navigation, case-insensitive search, and combined color/size/fabric/price/in-stock filters matched against the exact same variant.
+- **Rich Product Detail (`/products/[slug]`):** High-resolution color-switched gallery with touch swipe on mobile and keyboard-accessible full-screen zoom lightbox, per-color size availability, sticky mobile Add to Bag bar, keyboard-accessible Size Guide modal in centimetres, collapsible Fabric/Care/Shipping accordions, related styles, and recently viewed products. Draft and archived slugs return true HTTP `404`.
+- **Favorites & Persistent Bag (`/wishlist`, `/cart`):** Slide-out shopping bag drawer and full cart page with live free-shipping progress bar, local guest storage that merges cleanly once on sign-in without duplicating quantities, undo-remove recovery, polite toast notifications, and live stale-stock/price conflict detection before checkout.
 - **Guest-First Checkout & Order Tracking (`/checkout`, `/track/[token]`, `/account/orders`):** Client and server validation, one-click synthetic demo details, review screen with edit links, COD and clearly labeled test payment simulator (`/pay/simulator/[providerRef]`), private digest-only tracking links (`noindex`, `no-referrer`, street address hidden), signed-in order history, pre-dispatch cancellations, and 7-day return requests.
 - **SEO & Discovery:** Dynamic `/sitemap.xml` (published products only; drafts and private routes excluded), `/robots.txt`, canonical links, Open Graph metadata, and `Product` + `Offer` JSON-LD structured data matching visible PKR pricing and availability.
 
@@ -334,9 +343,9 @@ Copy `.env.example` to `.env.local` (never commit `.env.local` or secret values)
 | Suite | Command | Coverage |
 | --- | --- | --- |
 | Full Release Gate | `npm run release:check` | Runs ESLint, `next typegen && tsc --noEmit`, Vitest unit tests, and production `next build` |
-| Unit Tests | `npm test` | `20` tests across `6` files (PKR half-up pricing, variant filters, CSV validation, dashboard Net Collected math, PKT/UTC conversion, security & public-demo guards) |
+| Unit Tests | `npm test` | `22` tests across `6` files (PKR half-up pricing, variant filters, CSV validation, media/concept resolution, dashboard Net Collected math, PKT/UTC conversion, security & public-demo guards) |
 | Browser E2E Tests | `npm run test:e2e` | Playwright suite across `360 px` mobile and `1440 px` desktop (`21` active tests covering catalog, PDP, bag, checkout, keyboard accessibility, SEO/JSON-LD, health & access guards) |
-| Media Manifest Check | `npm run media:check` | Validates all `46` published style/color pairs (`92` front+detail slots) for broken paths, duplicates, and photography approval status |
+| Media Manifest Check | `npm run media:check` | Validates all `46` published style/color pairs (`92` front+detail slots) and `6` campaign slots for broken paths, duplicates, and provenance (`92/92` product WebPs + `6/6` campaign WebPs integrated as `ai_generated_concept`; `0` published SVG placeholders remaining) |
 | Backup & Restore Drill | `npm run backup:demo && npm run verify:backup` | Exports catalog/rules and media separately, then verifies isolated restore counts and media integrity |
 | Dependency Security | `npm audit --omit=dev` | Production dependency vulnerability scan (`0` vulnerabilities) |
 
@@ -366,7 +375,7 @@ To deploy a public preview (e.g., on Vercel with a dedicated demo Supabase proje
 ### Current Demo Boundaries (Not Authorized for Live Commercial Sales Without Launch Work)
 - **Simulated Online Payments:** Online checkout uses a local server-signed test simulator (`online_sim`). Live sales require merchant approval and integration of a real payment gateway (such as Safepay or Stripe) with verified production webhooks and settlement reconciliation.
 - **Local Email Capture:** Transactional notifications are written to `public.local_mail_inbox` instead of sent via a live SMTP or email API domain.
-- **Placeholder Product Artwork:** Current garment imagery uses 96 generated local SVG placeholders. Replace with licensed or studio photography before commercial launch (tracked in [docs/missing-media-assets.md](docs/missing-media-assets.md)).
+- **Demo Concept Imagery:** All `23` published styles (`92` front+detail WebPs) and `6` campaign banners use AI-generated portfolio concept visuals (`approvedForPortfolio: false`), and optional back views (`46` colourways) are not included. Replace all concept imagery with verified photography of actual physical garments before commercial launch (tracked in [docs/missing-media-assets.md](docs/missing-media-assets.md)).
 - **Manual Courier Booking:** Staff enter courier names and tracking codes manually; automated courier API booking is out of scope for this demo.
 
 ### Planned Future Enhancements

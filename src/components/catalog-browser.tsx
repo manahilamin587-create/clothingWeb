@@ -213,7 +213,7 @@ export function CatalogControls({
       {mobileFiltersOpen ? (
         <div
           id="catalog-filter-panel"
-          className="rounded-xl border border-hairline bg-cream p-4 sm:p-5"
+          className="animate-fade-in border border-hairline bg-cream/85 p-4 sm:p-5"
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {!lockedCategorySlug ? (

@@ -8,6 +8,7 @@ import {
 import { fetchPublicStoreRules } from "@/lib/store-rules";
 import { ProductCard } from "@/components/product-card";
 import { ProductDetailClient } from "@/components/product-detail-client";
+import { RecentlyViewed } from "@/components/recently-viewed";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -38,8 +39,8 @@ export async function generateMetadata({
       images: [
         {
           url: primaryImage,
-          width: 800,
-          height: 1000,
+          width: product.images[0]?.width ?? 1122,
+          height: product.images[0]?.height ?? 1402,
           alt: product.images[0]?.alt ?? product.name,
         },
       ],
@@ -167,13 +168,18 @@ export default async function ProductDetailPage({
               View all →
             </Link>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
             {related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
           </div>
         </section>
       ) : null}
+
+      <RecentlyViewed
+        currentSlug={product.slug}
+        publishedProducts={allPublished}
+      />
     </div>
   );
 }

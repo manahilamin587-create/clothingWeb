@@ -9,12 +9,13 @@ import { MiniBagDrawer } from "@/components/mini-bag-drawer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { StoreProvider } from "@/components/store-provider";
+import { fetchPublicStoreRules } from "@/lib/store-rules";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
     template: "%s | Loom & Petal",
   },
   description:
-    "Loom & Petal is a fictional ready-to-wear boutique for Lahore featuring everyday cotton, lawn, cambric, and linen silhouettes.",
+    "Loom & Petal is a contemporary Pakistani ready-to-wear boutique featuring breathable cotton, lawn, cambric, and linen silhouettes.",
   robots: IS_DEMO_MODE
     ? { index: false, follow: false }
     : { index: true, follow: true },
@@ -54,6 +55,19 @@ export const metadata: Metadata = {
     locale: "en_PK",
   },
 };
+
+async function HeaderWithRules() {
+  const rules = await fetchPublicStoreRules();
+  const promoText = rules.activePromo
+    ? `Code ${rules.activePromo.code} for ${rules.activePromo.percentage}% off`
+    : null;
+  return (
+    <SiteHeader
+      deliverySummary={rules.deliverySummary}
+      promoSummary={promoText}
+    />
+  );
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -69,8 +83,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             Skip to main content
           </a>
-          <Suspense fallback={<div className="h-20 border-b border-hairline bg-ivory" />}>
-            <SiteHeader />
+          <Suspense fallback={<div className="h-[92px] border-b border-hairline bg-ivory" />}>
+            <HeaderWithRules />
           </Suspense>
           <main
             id="main-content"
@@ -79,7 +93,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             {children}
           </main>
-          <Suspense fallback={<footer className="h-40 border-t border-hairline bg-cream" />}>
+          <Suspense fallback={<footer className="h-48 border-t border-hairline bg-cream" />}>
             <SiteFooter />
           </Suspense>
           <MiniBagDrawer />

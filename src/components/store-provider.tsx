@@ -147,6 +147,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [miniBagOpen, setMiniBagOpen] = useState(false);
   const [lastRemoved, setLastRemoved] = useState<UndoState | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const seenPricesRef = useRef<Map<string, number>>(new Map());
   const mergedForUserRef = useRef<string | null>(null);
@@ -168,6 +170,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const announce = useCallback((text: string) => {
     setAnnouncement("");
     requestAnimationFrame(() => setAnnouncement(text));
+    setToastMessage(text);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
   const refreshQuote = useCallback(
@@ -639,6 +652,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
+      {toastMessage ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-fade-up pointer-events-none fixed right-4 bottom-20 z-40 max-w-sm border border-hairline bg-ink px-4 py-2.5 text-xs font-medium text-ivory shadow-lg md:bottom-5"
+        >
+          {toastMessage}
+        </div>
+      ) : null}
     </StoreContext.Provider>
   );
 }

@@ -458,16 +458,40 @@ export function CartPageClient() {
                 </dl>
               ) : null}
 
-              {quote && quote.amountToFreeShippingPkr > 0 ? (
-                <p className="rounded-lg bg-blush/70 px-3 py-2 text-xs text-ink">
-                  Add{" "}
-                  <strong>{formatPkr(quote.amountToFreeShippingPkr)}</strong>{" "}
-                  more for free domestic shipping.
-                </p>
-              ) : quote && quote.subtotalPkr > 0 ? (
-                <p className="rounded-lg bg-available/10 px-3 py-2 text-xs font-medium text-available">
-                  This order qualifies for free domestic delivery!
-                </p>
+              {quote && quote.freeShippingThresholdPkr > 0 ? (
+                <div className="space-y-2 rounded-lg bg-blush/55 px-3.5 py-2.5 text-xs text-ink">
+                  <p>
+                    {quote.amountToFreeShippingPkr > 0 ? (
+                      <>
+                        Add{" "}
+                        <strong className="text-plum">
+                          {formatPkr(quote.amountToFreeShippingPkr)}
+                        </strong>{" "}
+                        more for complimentary domestic delivery.
+                      </>
+                    ) : (
+                      <span className="font-medium text-available">
+                        ✓ This order qualifies for complimentary domestic
+                        delivery.
+                      </span>
+                    )}
+                  </p>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-ivory">
+                    <div
+                      className="h-full bg-plum transition-all duration-300"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            (quote.discountedSubtotalPkr /
+                              quote.freeShippingThresholdPkr) *
+                              100,
+                          ),
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </div>
               ) : null}
 
               <button

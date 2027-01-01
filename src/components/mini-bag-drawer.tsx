@@ -47,7 +47,7 @@ export function MiniBagDrawer() {
   return (
     <div className="fixed inset-0 z-50">
       <div
-        className="fixed inset-0 bg-ink/50"
+        className="animate-fade-in fixed inset-0 bg-ink/50 backdrop-blur-[2px]"
         aria-hidden="true"
         onClick={closeMiniBag}
       />
@@ -56,7 +56,7 @@ export function MiniBagDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="Shopping bag"
-        className="fixed inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-hairline bg-ivory shadow-2xl"
+        className="animate-slide-in-right fixed inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-hairline bg-ivory shadow-2xl"
       >
         <div className="flex h-14 items-center justify-between border-b border-hairline px-4">
           <h2 className="font-serif text-xl font-semibold text-plum">
@@ -212,6 +212,42 @@ export function MiniBagDrawer() {
 
         {items.length > 0 && quote ? (
           <div className="border-t border-hairline bg-cream p-4 space-y-3">
+            {/* Free shipping progress indicator */}
+            {quote.freeShippingThresholdPkr > 0 ? (
+              <div className="space-y-1.5">
+                <p className="text-xs text-ink">
+                  {quote.amountToFreeShippingPkr > 0 ? (
+                    <>
+                      Add{" "}
+                      <strong className="text-plum">
+                        {formatPkr(quote.amountToFreeShippingPkr)}
+                      </strong>{" "}
+                      more for complimentary delivery
+                    </>
+                  ) : (
+                    <span className="font-medium text-available">
+                      ✓ Your order qualifies for complimentary domestic delivery
+                    </span>
+                  )}
+                </p>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-hairline/80">
+                  <div
+                    className="h-full bg-plum transition-all duration-300"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.round(
+                          (quote.discountedSubtotalPkr /
+                            quote.freeShippingThresholdPkr) *
+                            100,
+                        ),
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ) : null}
+
             <div className="space-y-1 text-sm">
               <div className="flex justify-between text-muted">
                 <span>Subtotal</span>

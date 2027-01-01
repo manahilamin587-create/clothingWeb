@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveSafeMediaPath } from "@/lib/media";
+import { resolveProductImageRecord, resolveSafeMediaPath } from "@/lib/media";
 import {
   calculateOrderPricing,
   DEFAULT_DELIVERY_FEE_PKR,
@@ -70,6 +70,7 @@ interface RawQuotedVariant {
         status: string;
         product_images: {
           color: string;
+          image_key: string;
           path: string;
           alt: string;
           sort_position: number;
@@ -82,6 +83,7 @@ interface RawQuotedVariant {
         status: string;
         product_images: {
           color: string;
+          image_key: string;
           path: string;
           alt: string;
           sort_position: number;
@@ -205,7 +207,7 @@ export async function POST(request: Request) {
   const { data: variantRows, error: variantError } = await supabase
     .from("variants")
     .select(
-      "id, sku, color, size, price_pkr, stock, image_key, products(id, slug, name, status, product_images(color, path, alt, sort_position))",
+      "id, sku, color, size, price_pkr, stock, image_key, products(id, slug, name, status, product_images(color, image_key, path, alt, sort_position))",
     )
     .in("id", variantIds);
 
@@ -268,6 +270,13 @@ export async function POST(request: Request) {
       .filter((img) => img.color === row.color)
       .sort((a, b) => a.sort_position - b.sort_position);
     const cover = matchingImages[0] ?? product.product_images?.[0];
+    const resolvedCover = resolveProductImageRecord({
+      imageKey: cover?.image_key ?? row.image_key,
+      sortPosition: cover?.sort_position ?? 0,
+      path: cover?.path,
+      alt: cover?.alt,
+      fallbackAlt: `${product.name} in ${row.color}`,
+    });
 
     let status: QuotedLineItem["status"] = "ok";
     let conflictMessage: string | null = null;
@@ -335,8 +344,8 @@ export async function POST(request: Request) {
       effectiveQty,
       availableStock: row.stock,
       lineTotalPkr: row.price_pkr * effectiveQty,
-      imagePath: resolveSafeMediaPath(cover?.path),
-      imageAlt: cover?.alt ?? `${product.name} in ${row.color}`,
+      imagePath: resolvedCover.path,
+      imageAlt: resolvedCover.alt,
       status,
       conflictMessage,
     });
