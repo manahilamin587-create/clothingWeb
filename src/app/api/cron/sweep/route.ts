@@ -17,13 +17,7 @@ function verifyBearerCronSecret(authHeader: string | null): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-/**
- * Authenticated scheduled worker sweep endpoint (Task 5.4 / T13).
- * Intended to be called every minute by Vercel Cron, GitHub Actions, or an external scheduler
- * with `Authorization: Bearer <CRON_SECRET>`. Executes outbox delivery and 15-minute
- * expired hold release via service_role and records telemetry in public.worker_runs.
- */
-export async function POST(request: Request) {
+async function handleScheduledSweep(request: Request) {
   if (!verifyBearerCronSecret(request.headers.get("authorization"))) {
     return NextResponse.json(
       { error: "Unauthorized cron worker request." },
@@ -52,4 +46,16 @@ export async function POST(request: Request) {
     status: 200,
     headers: { "Cache-Control": "no-store" },
   });
+}
+
+/**
+ * Authenticated scheduled worker sweep endpoint.
+ * Supports GET (Vercel Cron Jobs) and POST (external schedulers) with `Authorization: Bearer <CRON_SECRET>`.
+ */
+export async function GET(request: Request) {
+  return handleScheduledSweep(request);
+}
+
+export async function POST(request: Request) {
+  return handleScheduledSweep(request);
 }

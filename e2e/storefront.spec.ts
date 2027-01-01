@@ -160,4 +160,77 @@ test.describe("Phase 2 Storefront journeys (Tasks 2.1–2.12)", () => {
     await expect(page.getByTestId("cart-line-LP01-IND-M")).toBeVisible();
     await expect(page.getByTestId("line-qty-LP01-IND-M")).toHaveText("2");
   });
+
+  test("Regressions: colour-filtered cards, mini-bag variant persistence, nav active states & non-truncating brand logo", async ({
+    page,
+  }) => {
+    // 1. Brand logo never truncates on current viewport (360px or 1440px)
+    await page.goto("/");
+    const brandFits = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="brand-wordmark"]');
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      return el.scrollWidth <= el.clientWidth + 1 && rect.width > 100;
+    });
+    expect(brandFits).toBe(true);
+
+    // 2. Navigation active state: /shop does NOT highlight New Arrivals; /shop?sort=newest DOES
+    await page.goto("/shop");
+    const desktopNav = page.locator('header nav[aria-label="Primary"]');
+    if (await desktopNav.isVisible()) {
+      await expect(
+        desktopNav.getByRole("link", { name: "New Arrivals" }),
+      ).not.toHaveAttribute("aria-current", "page");
+      await page.goto("/shop?sort=newest");
+      await expect(
+        desktopNav.getByRole("link", { name: "New Arrivals" }),
+      ).toHaveAttribute("aria-current", "page");
+    }
+
+    // 3. Colour-filtered cards display the filtered colour (Sand -> Mira Long Shirt shows Sand, not Sage)
+    await page.goto("/shop?color=Sand");
+    const miraCard = page
+      .getByRole("region", { name: /product grid/i })
+      .getByTestId("product-card")
+      .filter({ hasText: "Mira Long Shirt" })
+      .first();
+    await expect(miraCard).toHaveAttribute("data-active-color", "Sand");
+    const miraImgSrc = await miraCard.locator("img").first().getAttribute("src");
+    expect(decodeURIComponent(miraImgSrc ?? "")).toContain(
+      "mira-long-shirt-sand-front.webp",
+    );
+
+    // Opening filtered card preserves Sand colour on PDP
+    await miraCard
+      .getByRole("link", { name: "Mira Long Shirt", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/products\/mira-long-shirt\?color=Sand/);
+    await expect(page.getByRole("radio", { name: "Sand" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    // 4. Mini bag preserves BOTH selected colour and size when clicking back to PDP
+    await page.goto("/products/noor-cotton-kurta");
+    await page.getByRole("radio", { name: "Sand" }).click();
+    await page.getByTestId("size-btn-S").click();
+    await page.getByTestId("add-to-bag-btn").click();
+
+    const miniBag = page.getByRole("dialog", { name: /shopping bag/i });
+    await expect(miniBag).toBeVisible();
+    await miniBag
+      .getByRole("link", { name: "Noor Cotton Kurta", exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      /\/products\/noor-cotton-kurta\?color=Sand&size=S/,
+    );
+    await expect(page.getByRole("radio", { name: "Sand" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(page.getByTestId("size-btn-S")).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
 });

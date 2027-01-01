@@ -181,15 +181,30 @@ export function CartPageClient() {
                       : "border-hairline bg-cream"
                   }`}
                 >
-                  <div className="h-32 w-24 shrink-0 overflow-hidden rounded-lg bg-blush/40">
-                    <SafeProductImage
-                      src={line.imagePath}
-                      alt={line.imageAlt}
-                      width={120}
-                      height={150}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
+                  {line.productSlug ? (
+                    <Link
+                      href={`/products/${line.productSlug}?color=${encodeURIComponent(line.color)}&size=${encodeURIComponent(line.size)}`}
+                      className="block h-32 w-24 shrink-0 overflow-hidden rounded-lg bg-blush/40"
+                    >
+                      <SafeProductImage
+                        src={line.imagePath}
+                        alt={line.imageAlt}
+                        width={120}
+                        height={150}
+                        className="h-full w-full object-cover"
+                      />
+                    </Link>
+                  ) : (
+                    <div className="h-32 w-24 shrink-0 overflow-hidden rounded-lg bg-blush/40">
+                      <SafeProductImage
+                        src={line.imagePath}
+                        alt={line.imageAlt}
+                        width={120}
+                        height={150}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
 
                   <div className="flex flex-1 flex-col justify-between gap-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">

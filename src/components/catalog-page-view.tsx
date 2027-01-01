@@ -172,6 +172,7 @@ export async function CatalogPageView({
               <ProductCard
                 key={product.id}
                 product={product}
+                preferredColor={filters.color}
                 priority={index < 4}
               />
             ))}

@@ -1,36 +1,84 @@
-# Loom & Petal — Hosted Demo Deployment Checklist
+# Loom & Petal — Vercel Deployment Guide & Checklist
 
-> **Status:** Pending owner deployment authorization. No hosted deployment has been created or published yet.
+> **Status:** Deployment-ready locally; no public deployment has been published without owner authorization.
 
-## 1. Resource Ownership & Isolation
-- [ ] Dedicated preview Supabase project (separate from any real production store or unrelated projects).
-- [ ] Dedicated Vercel / Next.js preview project owned by the portfolio owner.
-- [ ] Spending caps / free-tier alerts configured on both host and database.
+---
 
-## 2. Host Environment Variables (Set in Host Dashboard Only — Never Commit)
+## 1. Prerequisites & Resource Isolation
 
-| Variable | Visibility | Value for Public Demo |
-| --- | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | Public | `https://<preview-domain>` |
-| `NEXT_PUBLIC_DEMO_MODE` | Public | `true` |
-| `NEXT_PUBLIC_PUBLIC_DEMO_STRICT` | Public | `true` |
-| `NEXT_PUBLIC_SUPABASE_URL` | Public | Dedicated demo Supabase URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Demo project publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Server-only Secret** | Demo project service role key (for webhooks, simulator & cron sweep) |
-| `TRACKING_TOKEN_SECRET` | **Server-only Secret** | Random 32+ byte secret (`openssl rand -hex 32`) |
-| `CRON_SECRET` | **Server-only Secret** | Random 32+ byte secret (`openssl rand -hex 32`) |
+- A dedicated **Supabase project** for the public portfolio demo (separate from any production store or unrelated projects).
+- All `11` SQL migrations applied in chronological order (`supabase/migrations/20261231000001` through `20261231000011`).
+- Seeded catalog (`npm run seed`): `4` categories, `24` styles (`23` published, `1` unpublished draft `rida-summer-pants`), and `144` SKU variants.
+- A **Vercel account** linked to your GitHub repository (`https://github.com/manahilamin587-create/clothingWeb`).
 
-## 3. Database Migrations & Scheduled Worker
-- [ ] Apply migrations `20261231000001` through `20261231000011` in chronological order.
-- [ ] Seed catalog (`npm run seed`) and verify `24` styles (`23` published, `1` draft) and `144` SKUs.
-- [ ] Schedule an authenticated every-minute sweep calling `POST https://<preview-domain>/api/cron/sweep` with header `Authorization: Bearer <CRON_SECRET>` (or configure `pg_cron` to call `public.scheduled_worker_sweep_tx()`).
-- [ ] Confirm `public.worker_runs` logs `status = 'ok'` within 2 minutes of deployment.
+---
 
-## 4. Post-Deploy Verification (Fresh Mobile Browser)
-- [ ] Confirm HTTPS padlock and `GET https://<preview-domain>/api/health` returns HTTP `200` (`status: ok`, `publicDemoStrict: true`).
-- [ ] Verify `/robots.txt` disallows indexing and demo pages carry `<meta name="robots" content="noindex">`.
-- [ ] Verify `/auth/sign-up`, `/auth/reset-password`, `POST /api/contact`, and `/api/admin/*` writes are disabled on the public preview.
-- [ ] Refresh a product deep link (`/products/noor-cotton-kurta`), test empty search results, and place a sample guest COD order with the fixed synthetic identity.
-- [ ] Confirm a second unrelated browser sees updated stock and cannot access the first visitor's order.
-- [ ] Test emergency checkout pause via private staging (`checkout_paused = true` -> HTTP `503`) and restore.
-- [ ] Record the deployed Git SHA, date, health response, and verified URL before sharing the preview link publicly.
+## 2. Import Repository in Vercel
+
+1. In the Vercel dashboard, select **Add New → Project** and import `manahilamin587-create/clothingWeb`.
+2. **Framework Preset:** `Next.js` (auto-detected).
+3. **Root Directory:** `.` (repository root).
+4. **Node.js Version:** `22.x` (Project Settings → General → Node.js Version).
+5. **Install Command:** `npm ci` (default `npm install` also works cleanly with `package-lock.json`).
+6. **Build Command:** `npm run build` (default).
+7. **Output Directory:** `.next` (default).
+
+---
+
+## 3. Required Vercel Environment Variables
+
+Configure these in **Vercel Project Settings → Environment Variables** (never commit `.env.local` or real secrets to Git):
+
+| Variable | Scope / Visibility | Required for Public Portfolio Demo | Example / Guidance |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Public (Production + Preview) | Recommended | `https://your-project.vercel.app` (or custom domain) |
+| `NEXT_PUBLIC_DEMO_MODE` | Public | **Yes** | `true` (enables demo disclosures, `noindex`, and payment simulator) |
+| `NEXT_PUBLIC_PUBLIC_DEMO_STRICT` | Public | **Yes** (for public Fiverr showcase) | `true` (locks public sign-up, contact writes, reset-password, and admin mutations; enforces synthetic demo buyer identity) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public | **Yes** | `https://<demo-project-ref>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | **Yes** | Demo project publishable/anon key (browser-safe with RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Server-only Secret** | **Yes** | Demo project service role key (required for `/api/payments/simulator`, `/api/payments/webhook`, `/api/cron/sweep`) |
+| `TRACKING_TOKEN_SECRET` | **Server-only Secret** | **Yes** | Random 32+ byte hex secret (`openssl rand -hex 32`) |
+| `CRON_SECRET` | **Server-only Secret** | **Yes** (if scheduling sweep) | Random 32+ byte hex secret (`openssl rand -hex 32`) |
+
+---
+
+## 4. Supabase Authentication URL Configuration
+
+In your demo Supabase project (**Authentication → URL Configuration**):
+
+1. Set **Site URL** to your deployed Vercel domain: `https://your-project.vercel.app`.
+2. Add **Redirect URLs**:
+   - `https://your-project.vercel.app/auth/callback`
+   - `https://your-project.vercel.app/auth/update-password`
+   - `https://*-<your-vercel-scope>.vercel.app/auth/callback` (if using Preview deployments)
+
+---
+
+## 5. Scheduled Background Sweeps (Optional on Hobby Plan)
+
+`GET` and `POST /api/cron/sweep` execute `public.scheduled_worker_sweep_tx()` (processing pending local inbox receipts and releasing expired 15-minute payment holds) when called with `Authorization: Bearer <CRON_SECRET>`.
+
+- **Option A — Vercel Cron Jobs:** On Vercel Pro or schedules supported by your plan, add a `vercel.json` cron entry pointing to `/api/cron/sweep` (Vercel automatically sends `Authorization: Bearer $CRON_SECRET` on `GET`). On Hobby plans, daily crons are supported; for 1-minute cadence use Option B or C.
+- **Option B — Supabase `pg_cron`:** Schedule `SELECT public.scheduled_worker_sweep_tx();` every minute directly inside Supabase Postgres.
+- **Option C — External Scheduler / GitHub Actions:** Call `POST https://your-project.vercel.app/api/cron/sweep` with header `Authorization: Bearer <CRON_SECRET>`.
+
+---
+
+## 6. Post-Deployment Verification Checklist
+
+- [ ] `GET https://your-project.vercel.app/api/health` returns HTTP `200` with `status: "ok"`, `db: "connected"`, `publishedProducts: 23`, and `publicDemoStrict: true`.
+- [ ] Homepage, `/shop`, `/collections/*`, and `/products/noor-cotton-kurta` load all WebP images with zero console errors or 404s.
+- [ ] `/robots.txt` disallows indexing and HTML pages carry `<meta name="robots" content="noindex, nofollow">` while `NEXT_PUBLIC_DEMO_MODE=true`.
+- [ ] `/products/rida-summer-pants` returns HTTP `404` and is excluded from `/sitemap.xml`.
+- [ ] Colour filtering (`/shop?color=Sand`), colour switching on PDP, Mini Bag variant deep-links, coupon `WELCOME10`, and guest COD test checkout work end-to-end on mobile and desktop.
+- [ ] Public sign-up, contact writes, and unauthenticated `/api/admin/*` requests are properly blocked when `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true`.
+- [ ] Admin console (`/admin`) redirects unauthenticated visitors to `/auth/sign-in` and works for granted staff accounts.
+
+---
+
+## 7. Troubleshooting & Rollback
+
+- **Images fail or return 400 from `/_next/image`:** Verify `public/images/products/*.webp` and `public/images/campaign/*.webp` exist in the deployed commit and `next.config.ts` includes `images.qualities: [75, 85, 90, 95]`.
+- **Checkout returns `428` (session cookie missing):** Confirm HTTPS is active (Vercel serves HTTPS by default) and browser third-party/cookie blockers are not blocking same-origin cookies.
+- **Payment simulator or `/api/cron/sweep` returns `503`:** Verify `SUPABASE_SERVICE_ROLE_KEY` and `TRACKING_TOKEN_SECRET` / `CRON_SECRET` are set in Vercel Environment Variables and redeploy.
+- **Instant Rollback:** In Vercel **Deployments**, open the previous verified deployment and click **Instant Rollback** (code/build rollback takes seconds; never drop or reset the Supabase database during a code rollback).

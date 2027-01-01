@@ -132,17 +132,24 @@ function main() {
   let count = 0;
 
   for (const spec of catalog.imageSpecs) {
-    fs.writeFileSync(
-      path.join(outDir, `${spec.imageKey}-front.svg`),
-      renderFrontSvg(spec),
-      "utf8",
-    );
-    fs.writeFileSync(
-      path.join(outDir, `${spec.imageKey}-detail.svg`),
-      renderDetailSvg(spec),
-      "utf8",
-    );
-    count += 2;
+    const frontWebp = path.join(outDir, `${spec.imageKey}-front.webp`);
+    const detailWebp = path.join(outDir, `${spec.imageKey}-detail.webp`);
+    if (!fs.existsSync(frontWebp)) {
+      fs.writeFileSync(
+        path.join(outDir, `${spec.imageKey}-front.svg`),
+        renderFrontSvg(spec),
+        "utf8",
+      );
+      count += 1;
+    }
+    if (!fs.existsSync(detailWebp)) {
+      fs.writeFileSync(
+        path.join(outDir, `${spec.imageKey}-detail.svg`),
+        renderDetailSvg(spec),
+        "utf8",
+      );
+      count += 1;
+    }
   }
 
   fs.writeFileSync(

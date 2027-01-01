@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "@/components/store-provider";
 
 const NAV_LINKS = [
-  { href: "/shop?sort=newest", matchPath: "/shop", label: "New Arrivals" },
-  { href: "/collections/kurtas", matchPath: "/collections/kurtas", label: "Kurtas" },
-  { href: "/collections/sets", matchPath: "/collections/sets", label: "Two-Piece Sets" },
-  { href: "/collections/shirts", matchPath: "/collections/shirts", label: "Shirts" },
-  { href: "/collections/trousers", matchPath: "/collections/trousers", label: "Trousers" },
+  { href: "/shop?sort=newest", key: "new-arrivals", label: "New Arrivals" },
+  { href: "/collections/kurtas", key: "kurtas", label: "Kurtas" },
+  { href: "/collections/sets", key: "sets", label: "Two-Piece Sets" },
+  { href: "/collections/shirts", key: "shirts", label: "Shirts" },
+  { href: "/collections/trousers", key: "trousers", label: "Trousers" },
 ] as const;
 
 interface SiteHeaderProps {
@@ -23,6 +23,7 @@ export function SiteHeader({
   promoSummary = null,
 }: SiteHeaderProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { bagCount, wishlistCount, openMiniBag } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -32,6 +33,13 @@ export function SiteHeader({
   const drawerRef = useRef<HTMLDivElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const bagButtonRef = useRef<HTMLButtonElement>(null);
+
+  const isNavLinkActive = (key: (typeof NAV_LINKS)[number]["key"]): boolean => {
+    if (key === "new-arrivals") {
+      return pathname === "/shop" && searchParams.get("sort") === "newest";
+    }
+    return pathname === `/collections/${key}`;
+  };
 
   const closeMenu = useCallback((returnFocus = true) => {
     setMenuOpen(false);
@@ -92,7 +100,7 @@ export function SiteHeader({
     <header className="sticky top-0 z-40 border-b border-hairline/80 bg-ivory/95 backdrop-blur-md">
       {/* Compact Editorial Announcement Bar */}
       <div className="bg-plum px-3 py-1.5 text-center text-[11px] tracking-[0.06em] text-ivory/95 sm:text-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
           <span className="font-medium">{deliverySummary}</span>
           {promoSummary ? (
             <>
@@ -109,10 +117,10 @@ export function SiteHeader({
         </div>
       </div>
 
-      {/* Main Navigation Bar */}
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:h-[72px] lg:px-8">
-        {/* Left: Mobile drawer button + Brand wordmark */}
-        <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
+      {/* Main Navigation Bar — zero brand truncation from 320px through 1920px */}
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:gap-3 sm:px-6 lg:h-[72px] lg:px-8">
+        {/* Left: Mobile drawer button + Non-truncating Brand Wordmark */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             ref={menuButtonRef}
             type="button"
@@ -120,11 +128,11 @@ export function SiteHeader({
             aria-label="Open navigation menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-cream lg:hidden"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-cream sm:h-11 sm:w-11 lg:hidden"
           >
             <svg
-              width="21"
-              height="21"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -140,7 +148,8 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="truncate font-serif text-xl font-semibold uppercase tracking-[0.14em] text-plum transition-opacity hover:opacity-85 sm:text-2xl"
+            data-testid="brand-wordmark"
+            className="shrink-0 whitespace-nowrap font-serif text-[17px] font-semibold uppercase tracking-[0.09em] text-plum transition-opacity hover:opacity-85 sm:text-xl sm:tracking-[0.12em] lg:text-[22px] lg:tracking-[0.13em]"
           >
             Loom &amp; Petal
           </Link>
@@ -149,18 +158,16 @@ export function SiteHeader({
         {/* Center: Clean Editorial Desktop Navigation */}
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-6 lg:flex xl:gap-8"
+          className="hidden items-center gap-4 lg:flex xl:gap-6 2xl:gap-7"
         >
           {NAV_LINKS.map((link) => {
-            const isActive =
-              link.matchPath === "/shop"
-                ? pathname === "/shop"
-                : pathname === link.matchPath;
+            const isActive = isNavLinkActive(link.key);
             return (
               <Link
-                key={link.href}
+                key={link.key}
                 href={link.href}
-                className={`relative py-1 text-[13px] font-medium uppercase tracking-[0.1em] transition-colors hover:text-plum ${
+                aria-current={isActive ? "page" : undefined}
+                className={`relative whitespace-nowrap py-1 text-[12px] font-medium uppercase tracking-[0.09em] transition-colors hover:text-plum xl:text-[13px] xl:tracking-[0.1em] ${
                   isActive
                     ? "text-plum after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[1.5px] after:bg-plum"
                     : "text-ink/85"
@@ -174,12 +181,12 @@ export function SiteHeader({
 
         {/* Right: Search, Wishlist, Account, Bag */}
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
-          {/* Desktop inline search form (xl+) */}
+          {/* Wide Desktop inline search form (2xl+) so 1024px–1280px stay uncluttered */}
           <form
             action="/shop"
             method="GET"
             role="search"
-            className="hidden items-center xl:flex"
+            className="hidden items-center 2xl:flex"
           >
             <label htmlFor="desktop-search" className="sr-only">
               Search products
@@ -216,14 +223,14 @@ export function SiteHeader({
             </div>
           </form>
 
-          {/* Search toggle (mobile / tablet / laptop < xl) */}
+          {/* Search toggle (< 2xl) */}
           <button
             type="button"
             onClick={() => setSearchOpen((prev) => !prev)}
             aria-label={searchOpen ? "Close search" : "Open search"}
             aria-expanded={searchOpen}
             aria-controls="mobile-search-panel"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-ink transition-colors hover:bg-cream hover:text-plum xl:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink transition-colors hover:bg-cream hover:text-plum sm:h-11 sm:w-11 2xl:hidden"
           >
             <svg
               width="19"
@@ -270,7 +277,8 @@ export function SiteHeader({
           {/* Account link */}
           <Link
             href="/account"
-            className="hidden h-11 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:bg-cream hover:text-plum sm:inline-flex"
+            aria-label="Account"
+            className="hidden h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:bg-cream hover:text-plum sm:inline-flex"
           >
             <svg
               width="17"
@@ -286,7 +294,7 @@ export function SiteHeader({
               <circle cx="12" cy="8" r="4" />
               <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6" />
             </svg>
-            <span className="hidden md:inline">Account</span>
+            <span className="hidden xl:inline">Account</span>
           </Link>
 
           {/* Shopping Bag Drawer Trigger */}
@@ -295,7 +303,7 @@ export function SiteHeader({
             type="button"
             onClick={() => openMiniBag(bagButtonRef.current)}
             aria-label={`Shopping bag, ${bagCount} items`}
-            className="inline-flex h-11 items-center gap-1.5 rounded-md border border-hairline/90 bg-ivory px-3 text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-plum hover:bg-cream"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-hairline/90 bg-ivory px-2.5 text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-plum hover:bg-cream sm:h-11 sm:px-3"
           >
             <svg
               width="17"
@@ -323,11 +331,11 @@ export function SiteHeader({
         </div>
       </div>
 
-      {/* Expandable Search Panel (< xl) */}
+      {/* Expandable Search Panel (< 2xl) */}
       {searchOpen ? (
         <div
           id="mobile-search-panel"
-          className="animate-fade-in border-t border-hairline bg-cream/95 px-3 py-3 xl:hidden"
+          className="animate-fade-in border-t border-hairline bg-cream/95 px-3 py-3 2xl:hidden"
         >
           <form
             action="/shop"
@@ -374,7 +382,7 @@ export function SiteHeader({
             className="animate-slide-in-left fixed inset-y-0 left-0 flex w-full max-w-xs flex-col border-r border-hairline bg-ivory shadow-2xl"
           >
             <div className="flex h-16 items-center justify-between border-b border-hairline px-5">
-              <span className="font-serif text-xl font-semibold uppercase tracking-[0.14em] text-plum">
+              <span className="whitespace-nowrap font-serif text-xl font-semibold uppercase tracking-[0.13em] text-plum">
                 Loom &amp; Petal
               </span>
               <button
@@ -450,17 +458,23 @@ export function SiteHeader({
                       Shop All
                     </Link>
                   </li>
-                  {NAV_LINKS.map((link) => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        onClick={() => closeMenu(false)}
-                        className="flex min-h-11 items-center rounded-md px-2 font-serif text-xl font-medium text-ink transition-colors hover:bg-cream hover:text-plum"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
+                  {NAV_LINKS.map((link) => {
+                    const isActive = isNavLinkActive(link.key);
+                    return (
+                      <li key={link.key}>
+                        <Link
+                          href={link.href}
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => closeMenu(false)}
+                          className={`flex min-h-11 items-center rounded-md px-2 font-serif text-xl font-medium transition-colors hover:bg-cream hover:text-plum ${
+                            isActive ? "bg-blush/50 text-plum" : "text-ink"
+                          }`}
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
 
                 <p className="mt-6 border-t border-hairline px-2 pt-5 pb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">

@@ -9,6 +9,7 @@ import { MiniBagDrawer } from "@/components/mini-bag-drawer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { StoreProvider } from "@/components/store-provider";
+import { getSiteOrigin } from "@/lib/site-url";
 import { fetchPublicStoreRules } from "@/lib/store-rules";
 import "./globals.css";
 
@@ -34,8 +35,7 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3100";
+const SITE_URL = getSiteOrigin();
 const IS_DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 
 export const metadata: Metadata = {
@@ -46,6 +46,9 @@ export const metadata: Metadata = {
   },
   description:
     "Loom & Petal is a contemporary Pakistani ready-to-wear boutique featuring breathable cotton, lawn, cambric, and linen silhouettes.",
+  alternates: {
+    canonical: "/",
+  },
   robots: IS_DEMO_MODE
     ? { index: false, follow: false }
     : { index: true, follow: true },
@@ -53,6 +56,24 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Loom & Petal",
     locale: "en_PK",
+    title: "Loom & Petal — Lahore Ready-to-Wear",
+    description:
+      "Contemporary Pakistani ready-to-wear kurtas, two-piece sets, shirts, and trousers in breathable cotton, lawn, cambric, and linen.",
+    images: [
+      {
+        url: "/images/campaign/hero-summer-loom.webp",
+        width: 1921,
+        height: 819,
+        alt: "Loom & Petal — The Summer Loom editorial campaign",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Loom & Petal — Lahore Ready-to-Wear",
+    description:
+      "Contemporary Pakistani ready-to-wear kurtas, two-piece sets, shirts, and trousers in PKR.",
+    images: ["/images/campaign/hero-summer-loom.webp"],
   },
 };
 

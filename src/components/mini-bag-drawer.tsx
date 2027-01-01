@@ -114,7 +114,11 @@ export function MiniBagDrawer() {
             </div>
           ) : (
             <ul className="space-y-3">
-              {(quote?.lines ?? []).map((line) => (
+              {(quote?.lines ?? []).map((line) => {
+                const variantHref = line.productSlug
+                  ? `/products/${line.productSlug}?color=${encodeURIComponent(line.color)}&size=${encodeURIComponent(line.size)}`
+                  : "/shop";
+                return (
                 <li
                   key={line.variantId}
                   className={`flex gap-3 rounded-xl border p-3 ${
@@ -123,7 +127,11 @@ export function MiniBagDrawer() {
                       : "border-hairline bg-cream"
                   }`}
                 >
-                  <div className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-blush/40">
+                  <Link
+                    href={variantHref}
+                    onClick={closeMiniBag}
+                    className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-blush/40 block"
+                  >
                     <SafeProductImage
                       src={line.imagePath}
                       alt={line.imageAlt}
@@ -131,10 +139,10 @@ export function MiniBagDrawer() {
                       height={100}
                       className="h-full w-full object-cover"
                     />
-                  </div>
+                  </Link>
                   <div className="min-w-0 flex-1">
                     <Link
-                      href={line.productSlug ? `/products/${line.productSlug}` : "/shop"}
+                      href={variantHref}
                       onClick={closeMiniBag}
                       className="block truncate font-serif text-base font-semibold text-ink hover:text-plum"
                     >
@@ -205,7 +213,8 @@ export function MiniBagDrawer() {
                     </div>
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </div>

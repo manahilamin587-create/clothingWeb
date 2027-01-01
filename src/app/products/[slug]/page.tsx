@@ -6,6 +6,7 @@ import {
   fetchPublishedProductBySlug,
 } from "@/lib/catalog";
 import { fetchPublicStoreRules } from "@/lib/store-rules";
+import { getSiteOrigin } from "@/lib/site-url";
 import { ProductCard } from "@/components/product-card";
 import { ProductDetailClient } from "@/components/product-detail-client";
 import { RecentlyViewed } from "@/components/recently-viewed";
@@ -19,7 +20,15 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await fetchPublishedProductBySlug(slug);
+  let product = null;
+  try {
+    product = await fetchPublishedProductBySlug(slug);
+  } catch {
+    return {
+      title: "Style Temporarily Unavailable",
+      description: "Loom & Petal product details are temporarily unavailable.",
+    };
+  }
   if (!product) {
     return { title: "Style Not Found" };
   }
@@ -70,9 +79,7 @@ export default async function ProductDetailPage({
     )
     .slice(0, 4);
 
-  const siteUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3100"
-  ).replace(/\/+$/, "");
+  const siteUrl = getSiteOrigin();
   const primaryImgPath =
     product.images[0]?.path ?? "/images/products/fallback.svg";
   const structuredData = {

@@ -57,10 +57,22 @@ export function ProductDetailClient({
   }, [defaultColor, initialSize, product.variants]);
 
   const [selectedSize, setSelectedSize] = useState(initialValidSize);
+  const [prevDefaultColor, setPrevDefaultColor] = useState(defaultColor);
+  const [prevInitialValidSize, setPrevInitialValidSize] = useState(initialValidSize);
   const [qty, setQty] = useState(1);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+
+  // Sync PDP colour & size when navigating between variants of the same product (e.g. from Mini Bag)
+  if (defaultColor !== prevDefaultColor || initialValidSize !== prevInitialValidSize) {
+    setPrevDefaultColor(defaultColor);
+    setPrevInitialValidSize(initialValidSize);
+    setSelectedColor(defaultColor);
+    setSelectedSize(initialValidSize);
+    setActiveImageIdx(0);
+    setQty(1);
+  }
 
   const zoomTriggerRef = useRef<HTMLButtonElement>(null);
   const zoomCloseRef = useRef<HTMLButtonElement>(null);
@@ -456,7 +468,7 @@ export function ProductDetailClient({
               </div>
             </div>
 
-            {/* Quantity stepper + Add to bag + Favorite */}
+            {/* Quantity stepper + Add to bag + Favorite (full-width CTA on mobile, inline on sm+) */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex h-12 items-center rounded-sm border border-hairline bg-white">
                 <button
@@ -490,7 +502,7 @@ export function ProductDetailClient({
                 disabled={!selectedVariant || adding}
                 onClick={() => void handleAddToBag()}
                 data-testid="add-to-bag-btn"
-                className="inline-flex h-12 flex-1 items-center justify-center rounded-sm bg-plum px-6 text-xs font-semibold uppercase tracking-[0.14em] text-ivory transition-colors hover:bg-plum-hover disabled:cursor-not-allowed disabled:opacity-50"
+                className="order-3 inline-flex min-h-12 w-full items-center justify-center whitespace-nowrap rounded-sm bg-plum px-6 text-xs font-semibold uppercase tracking-[0.14em] text-ivory transition-colors hover:bg-plum-hover disabled:cursor-not-allowed disabled:opacity-50 sm:order-2 sm:w-auto sm:min-w-[200px] sm:flex-1"
               >
                 {adding
                   ? "Adding..."
@@ -501,11 +513,13 @@ export function ProductDetailClient({
                       : "Select a Size"}
               </button>
 
-              <FavoriteButton
-                productId={product.id}
-                productName={product.name}
-                variant="pill"
-              />
+              <div className="order-2 ml-auto sm:order-3 sm:ml-0">
+                <FavoriteButton
+                  productId={product.id}
+                  productName={product.name}
+                  variant="pill"
+                />
+              </div>
             </div>
 
             {/* Delivery & Returns Box */}

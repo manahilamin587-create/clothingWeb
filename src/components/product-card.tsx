@@ -21,17 +21,40 @@ export const COLOR_DOT_HEX: Record<string, string> = {
 
 interface ProductCardProps {
   product: CatalogProduct;
+  preferredColor?: string;
   priority?: boolean;
   wishlistSlot?: React.ReactNode;
 }
 
+function matchProductColor(
+  colors: string[],
+  preferredColor?: string,
+): string {
+  if (preferredColor) {
+    const matched = colors.find(
+      (c) => c.toLowerCase() === preferredColor.trim().toLowerCase(),
+    );
+    if (matched) return matched;
+  }
+  return colors[0] ?? "";
+}
+
 export function ProductCard({
   product,
+  preferredColor,
   priority = false,
   wishlistSlot,
 }: ProductCardProps) {
-  const [activeColor, setActiveColor] = useState(product.colors[0] ?? "");
+  const initialColor = matchProductColor(product.colors, preferredColor);
+  const [activeColor, setActiveColor] = useState(initialColor);
+  const [prevInitialColor, setPrevInitialColor] = useState(initialColor);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
+
+  // Keep active colour synchronized whenever URL/filter colour changes (no stale state on filter change or Back)
+  if (initialColor !== prevInitialColor) {
+    setPrevInitialColor(initialColor);
+    setActiveColor(initialColor);
+  }
 
   const isSoldOut = product.totalStock === 0;
   const priceLabel =
@@ -59,15 +82,18 @@ export function ProductCard({
     };
   }, [activeColor, product.images, product.coverImage]);
 
-  const productHref =
-    activeColor && activeColor !== product.colors[0]
-      ? `/products/${product.slug}?color=${encodeURIComponent(activeColor)}`
-      : `/products/${product.slug}`;
+  const includeColorParam =
+    Boolean(activeColor) &&
+    (activeColor !== product.colors[0] || Boolean(preferredColor));
+  const productHref = includeColorParam
+    ? `/products/${product.slug}?color=${encodeURIComponent(activeColor)}`
+    : `/products/${product.slug}`;
 
   return (
     <>
       <article
         data-testid="product-card"
+        data-active-color={activeColor}
         className="group relative flex flex-col"
       >
         {/* Frameless 4:5 editorial image canvas */}
@@ -142,10 +168,11 @@ export function ProductCard({
             </p>
           </div>
 
-          {/* Interactive Color Swatches + Availability */}
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2.5">
+          {/* Interactive Colour Swatches (44px touch target on mobile, compact elegant dots) */}
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-2">
             <div
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex flex-wrap items-center gap-0.5 sm:gap-1.5"
+              role="group"
               aria-label={`Available colors for ${product.name}`}
             >
               {product.colors.map((color) => {
@@ -158,20 +185,26 @@ export function ProductCard({
                     title={color}
                     aria-label={`Preview ${product.name} in ${color}`}
                     aria-pressed={isSelected}
-                    className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] transition-colors ${
+                    className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full transition-colors sm:min-h-8 sm:min-w-0 sm:px-2 sm:py-1 ${
                       isSelected
-                        ? "border-plum bg-blush/50 text-ink"
-                        : "border-transparent text-muted hover:border-hairline hover:text-ink"
+                        ? "sm:border sm:border-plum sm:bg-blush/50 text-ink"
+                        : "sm:border sm:border-transparent text-muted hover:text-ink sm:hover:border-hairline"
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className="inline-block h-2.5 w-2.5 rounded-full border border-ink/25"
+                      className={`inline-block h-4 w-4 rounded-full border transition-transform sm:h-3 sm:w-3 ${
+                        isSelected
+                          ? "border-plum ring-2 ring-plum/70 ring-offset-2 ring-offset-ivory sm:ring-0 sm:ring-offset-0"
+                          : "border-ink/30"
+                      }`}
                       style={{
                         backgroundColor: COLOR_DOT_HEX[color] ?? "#4A1D33",
                       }}
                     />
-                    <span className="hidden sm:inline">{color}</span>
+                    <span className="sr-only sm:not-sr-only sm:text-[11px]">
+                      {color}
+                    </span>
                   </button>
                 );
               })}
@@ -185,7 +218,7 @@ export function ProductCard({
               <button
                 type="button"
                 onClick={() => setQuickViewOpen(true)}
-                className="font-mono text-[10px] uppercase tracking-wider text-plum underline underline-offset-2 sm:hidden"
+                className="inline-flex min-h-11 items-center px-1 font-mono text-[10px] uppercase tracking-wider text-plum underline underline-offset-2 sm:hidden"
               >
                 Quick add
               </button>

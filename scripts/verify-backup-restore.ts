@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { resolveSafeMediaPath } from "../src/lib/media";
 
 /**
  * Isolated restore & integrity verification drill (Task 4.11 & T10).
@@ -61,13 +62,13 @@ function main() {
   assert.equal(dbSnapshot.tables.variants.length, dbSnapshot.counts.variants);
   assert.ok(dbSnapshot.tables.variants.length >= 138, "Expected published SKUs restored");
   assert.equal(restoredMediaFiles.length, mediaManifest.mediaCount);
-  assert.ok(mediaManifest.mediaCount >= 97, "Expected 96 product SVGs + fallback.svg");
+  assert.ok(mediaManifest.mediaCount >= 97, "Expected 96 product images + fallback.svg");
 
-  // Verify every product_image path resolves in restored media backup
+  // Verify every product_image path resolves in restored media backup (mapping legacy SVGs -> WebPs)
   let missingMedia = 0;
   for (const img of dbSnapshot.tables.product_images) {
-    const basename = path.basename(img.path);
-    if (!restoredMediaFiles.includes(basename)) {
+    const resolvedBasename = path.basename(resolveSafeMediaPath(img.path));
+    if (!restoredMediaFiles.includes(resolvedBasename)) {
       missingMedia += 1;
     }
   }

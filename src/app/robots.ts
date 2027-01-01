@@ -1,11 +1,5 @@
 import type { MetadataRoute } from "next";
-
-function getSiteOrigin(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3100").replace(
-    /\/+$/,
-    "",
-  );
-}
+import { getSiteOrigin } from "@/lib/site-url";
 
 /**
  * Robots rules (Task 4.6 & 4.9).

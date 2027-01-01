@@ -3,6 +3,7 @@ import {
   isApprovedPublicDemoIdentity,
   PUBLIC_DEMO_BUYER,
 } from "@/lib/request-guard";
+import { getSiteOrigin } from "@/lib/site-url";
 import { summarizePublicRules } from "@/lib/store-rules";
 
 describe("Phase 5 dynamic store rules & banners (Task 5.5)", () => {
@@ -54,5 +55,35 @@ describe("Phase 5 strict public demo identity guard (Task 5.9 / T18)", () => {
         shippingAddress: "Real Home Street 42",
       }),
     ).toBe(false);
+  });
+});
+
+describe("Deployment URL origin resolution (Vercel readiness)", () => {
+  it("prefers NEXT_PUBLIC_APP_URL, falls back to VERCEL_PROJECT_PRODUCTION_URL / VERCEL_URL, and avoids trailing slashes", () => {
+    const prevApp = process.env.NEXT_PUBLIC_APP_URL;
+    const prevProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const prevUrl = process.env.VERCEL_URL;
+    try {
+      process.env.NEXT_PUBLIC_APP_URL = "https://loomandpetal.vercel.app/";
+      expect(getSiteOrigin()).toBe("https://loomandpetal.vercel.app");
+
+      delete process.env.NEXT_PUBLIC_APP_URL;
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = "loom-store.vercel.app";
+      expect(getSiteOrigin()).toBe("https://loom-store.vercel.app");
+
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      process.env.VERCEL_URL = "loom-store-git-main.vercel.app";
+      expect(getSiteOrigin()).toBe("https://loom-store-git-main.vercel.app");
+
+      delete process.env.VERCEL_URL;
+      expect(getSiteOrigin()).toBe("http://127.0.0.1:3100");
+    } finally {
+      if (prevApp === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = prevApp;
+      if (prevProd === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      else process.env.VERCEL_PROJECT_PRODUCTION_URL = prevProd;
+      if (prevUrl === undefined) delete process.env.VERCEL_URL;
+      else process.env.VERCEL_URL = prevUrl;
+    }
   });
 });

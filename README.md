@@ -261,14 +261,14 @@ sequenceDiagram
 ## 12. Inventory & Order Management
 
 - **Online Reservation Holds:** Simulated online test orders hold inventory for 15 minutes (`reservation_expires_at`). Unpaid or expired online orders are blocked from both packing and shipping in both PostgreSQL and the admin UI.
-- **Automated Sweeps:** `POST /api/cron/sweep` (authenticated via `Authorization: Bearer <CRON_SECRET>`) executes `scheduled_worker_sweep_tx()` to deliver pending outbox receipts and release expired holds once, logging each execution in `public.worker_runs`.
+- **Automated Sweeps:** `GET` / `POST /api/cron/sweep` (authenticated via `Authorization: Bearer <CRON_SECRET>`) executes `scheduled_worker_sweep_tx()` to deliver pending outbox receipts and release expired holds once, logging each execution in `public.worker_runs`.
 - **Cancellations & Returns:** Pre-dispatch cancellations restore stock exactly once (duplicate cancel requests are idempotent). Delivered orders allow 7-day return requests capped to remaining returnable quantity; staff inspect returned items individually as `resellable` (`+qty` stock restored once) or `damaged` (kept off sale).
 
 ---
 
 ## 13. Responsive Design & Accessibility
 
-- **Mobile-First Layouts:** Verified with zero horizontal scroll across `360 px`, `390 px`, `768 px`, and `1440 px` viewports. On `390 px` mobile screens, the hero garment image and primary CTA render inside the initial viewport (`118 px` top offset).
+- **Mobile-First Layouts:** Verified with zero horizontal scroll and non-truncating brand navigation across `320 px`, `360 px`, `375 px`, `390 px`, `414 px`, `768 px`, `1024 px`, `1280 px`, `1440 px`, and `1920 px` viewports. On `390 px` mobile screens, the hero garment image sits cleanly above the fold (`105 px` top offset) with `44 px` touch targets on colour swatches and primary actions.
 - **Accessibility Practices:** Skip-to-content link, semantic landmarks, visible `:focus-visible` outlines, keyboard-operable mobile drawer and Size Guide dialog (Escape closes and returns focus), `aria-invalid` and `role="alert"` form errors, explicit color names beside swatches, descriptive alt text, and `prefers-reduced-motion` support.
 
 ---
@@ -300,8 +300,7 @@ npx supabase db reset
 npx supabase link --project-ref <your-dev-project-ref>
 npx supabase db push
 
-# 4. Generate local placeholder garment assets & seed the sample catalog
-npm run media:placeholders
+# 4. Seed the sample catalog (all 98 published WebP concept images are already included in public/images/)
 npm run seed
 
 # 5. Start the application (port 3100 avoids conflicts with other local services)
@@ -362,11 +361,12 @@ Detailed sanitized verification records are available in:
 
 Automated CI runs lint, type checking, unit tests, and production build on every push via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
-To deploy a public preview (e.g., on Vercel with a dedicated demo Supabase project):
+To deploy a public preview on Vercel with a dedicated demo Supabase project:
 1. Push all migrations (`supabase/migrations/20261231000001`–`000011`) to a dedicated preview Supabase project and run `npm run seed`.
-2. Configure all public and server-only environment variables in the host dashboard with `NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true`.
-3. Configure a 1-minute scheduled job calling `POST https://<preview-domain>/api/cron/sweep` with `Authorization: Bearer <CRON_SECRET>`.
-4. Complete the post-deploy verification steps in [docs/deployment-checklist.md](docs/deployment-checklist.md).
+2. Import this repository in Vercel (`Next.js` preset, Node.js `22.x`, build command `npm run build`) and configure all public and server-only environment variables with `NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true`.
+3. Configure your deployed domain under Supabase **Authentication → URL Configuration** (`Site URL` and `/auth/callback` redirect URL).
+4. Optionally configure scheduled sweeps via Vercel Cron (`GET /api/cron/sweep`), Supabase `pg_cron`, or an external scheduler (`POST /api/cron/sweep`) with `Authorization: Bearer <CRON_SECRET>`.
+5. Complete the post-deploy verification checklist in [docs/deployment-checklist.md](docs/deployment-checklist.md).
 
 ---
 
