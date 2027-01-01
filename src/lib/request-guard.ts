@@ -55,6 +55,41 @@ export function isPublicDemoStrict(): boolean {
   return process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT === "true";
 }
 
+export interface CheckoutBuyerDetails {
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  shippingAddress: string;
+  city: string;
+}
+
+/**
+ * Returns the canonical buyer details to display, persist, and submit at checkout.
+ * In strict public demo mode, always enforces PUBLIC_DEMO_BUYER so autofill or
+ * persisted browser storage can never overwrite or store personal visitor details.
+ */
+export function resolveCheckoutBuyerValues(
+  strictPublicDemo: boolean,
+  candidate?: Partial<CheckoutBuyerDetails> | null,
+): CheckoutBuyerDetails {
+  if (strictPublicDemo) {
+    return {
+      buyerName: PUBLIC_DEMO_BUYER.buyerName,
+      buyerEmail: PUBLIC_DEMO_BUYER.buyerEmail,
+      buyerPhone: PUBLIC_DEMO_BUYER.buyerPhone,
+      shippingAddress: PUBLIC_DEMO_BUYER.shippingAddress,
+      city: PUBLIC_DEMO_BUYER.city,
+    };
+  }
+  return {
+    buyerName: candidate?.buyerName ?? "",
+    buyerEmail: candidate?.buyerEmail ?? "",
+    buyerPhone: candidate?.buyerPhone ?? "",
+    shippingAddress: candidate?.shippingAddress ?? "",
+    city: candidate?.city?.trim() || PUBLIC_DEMO_BUYER.city,
+  };
+}
+
 export function isApprovedPublicDemoIdentity(input: {
   buyerName: string;
   buyerEmail: string;

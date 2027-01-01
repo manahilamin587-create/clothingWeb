@@ -5,7 +5,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-22_Tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-26_Tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-E2E_Verified-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 
 **Loom & Petal** is a full-stack, mobile-first ready-to-wear clothing e-commerce platform and store operations console built for a fictional Lahore apparel label. It demonstrates production-grade shopping, editorial storefront design, server-authoritative pricing, concurrency-safe inventory locking, Cash on Delivery (COD) order fulfillment, return inspection, and role-based store administration in Pakistani Rupees (PKR).
@@ -342,8 +342,8 @@ Copy `.env.example` to `.env.local` (never commit `.env.local` or secret values)
 | Suite | Command | Coverage |
 | --- | --- | --- |
 | Full Release Gate | `npm run release:check` | Runs ESLint, `next typegen && tsc --noEmit`, Vitest unit tests, and production `next build` |
-| Unit Tests | `npm test` | `22` tests across `6` files (PKR half-up pricing, variant filters, CSV validation, media/concept resolution, dashboard Net Collected math, PKT/UTC conversion, security & public-demo guards) |
-| Browser E2E Tests | `npm run test:e2e` | Playwright suite across `360 px` mobile and `1440 px` desktop (`21` active tests covering catalog, PDP, bag, checkout, keyboard accessibility, SEO/JSON-LD, health & access guards) |
+| Unit Tests | `npm test` | `26` tests across `6` files (PKR half-up pricing, variant filters, CSV validation, media/concept resolution, dashboard Net Collected math, PKT/UTC conversion, Vercel URL origin resolution, strict demo checkout/contact guards) |
+| Browser E2E Tests | `npm run test:e2e` | Playwright suite across `360 px` mobile and `1440 px` desktop (`23` active tests covering catalog, colour filters, PDP, mini-bag persistence, checkout, keyboard accessibility, SEO/JSON-LD, health & access guards) |
 | Media Manifest Check | `npm run media:check` | Validates all `46` published style/color pairs (`92` front+detail slots) and `6` campaign slots for broken paths, duplicates, and provenance (`92/92` product WebPs + `6/6` campaign WebPs integrated as `ai_generated_concept`; `0` published SVG placeholders remaining) |
 | Backup & Restore Drill | `npm run backup:demo && npm run verify:backup` | Exports catalog/rules and media separately, then verifies isolated restore counts and media integrity |
 | Dependency Security | `npm audit --omit=dev` | Production dependency vulnerability scan (`0` vulnerabilities) |

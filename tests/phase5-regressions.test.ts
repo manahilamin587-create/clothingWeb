@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   isApprovedPublicDemoIdentity,
+  isPublicDemoStrict,
   PUBLIC_DEMO_BUYER,
+  resolveCheckoutBuyerValues,
 } from "@/lib/request-guard";
 import { getSiteOrigin } from "@/lib/site-url";
 import { summarizePublicRules } from "@/lib/store-rules";
@@ -55,6 +57,49 @@ describe("Phase 5 strict public demo identity guard (Task 5.9 / T18)", () => {
         shippingAddress: "Real Home Street 42",
       }),
     ).toBe(false);
+  });
+
+  it("forces PUBLIC_DEMO_BUYER in strict public demo checkout even if stale/autofilled PII is present", () => {
+    const strictResolved = resolveCheckoutBuyerValues(true, {
+      buyerName: "Real Visitor Name",
+      buyerEmail: "real.visitor@gmail.com",
+      buyerPhone: "0321-9876543",
+      shippingAddress: "Real Private House 99",
+      city: "Karachi",
+    });
+
+    expect(strictResolved).toEqual(PUBLIC_DEMO_BUYER);
+    expect(isApprovedPublicDemoIdentity(strictResolved)).toBe(true);
+  });
+
+  it("preserves editable customer details when strict public demo mode is disabled", () => {
+    const custom = {
+      buyerName: "Sana Test",
+      buyerEmail: "sana@loomdemo.test",
+      buyerPhone: "0300-1112233",
+      shippingAddress: "House 14, Gulberg III",
+      city: "Karachi",
+    };
+
+    expect(resolveCheckoutBuyerValues(false, custom)).toEqual(custom);
+    expect(resolveCheckoutBuyerValues(false, {}).city).toBe("Lahore");
+  });
+
+  it("detects NEXT_PUBLIC_PUBLIC_DEMO_STRICT flag accurately", () => {
+    const prev = process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT;
+    try {
+      process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT = "true";
+      expect(isPublicDemoStrict()).toBe(true);
+
+      process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT = "false";
+      expect(isPublicDemoStrict()).toBe(false);
+
+      delete process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT;
+      expect(isPublicDemoStrict()).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT;
+      else process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT = prev;
+    }
   });
 });
 
