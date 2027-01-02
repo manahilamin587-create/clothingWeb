@@ -20,15 +20,15 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run media:check
-      - name: Build production bundle (development demo mode)
+      - name: Build production bundle (strict public demo mode)
         run: npm run build
         env:
-          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3105
           NEXT_PUBLIC_DEMO_MODE: "true"
-          NEXT_PUBLIC_PUBLIC_DEMO_STRICT: "false"
+          NEXT_PUBLIC_PUBLIC_DEMO_STRICT: "true"
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: demo-ci-placeholder-key
-      - name: Strict public demo mode smoke checks (contact UI/API & pre-DB PII guard)
+      - name: Strict public demo mode smoke checks (contact UI & API block)
         env:
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:3105
           NEXT_PUBLIC_DEMO_MODE: "true"
@@ -44,7 +44,7 @@ jobs:
             sleep 1
           done
           CONTACT_HTML=$(curl -sf http://127.0.0.1:3105/contact)
-          echo "$CONTACT_HTML" | grep -qi "portfolio demonstration"
+          echo "$CONTACT_HTML" | grep -qi "portfolio demonstration" || { cat /tmp/next-strict.log; exit 1; }
           CONTACT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:3105/api/contact -H "Content-Type: application/json" -d '{"name":"CI Test","email":"ci@example.com","subject":"Test","message":"Hello"}')
           echo "Strict /api/contact HTTP status: $CONTACT_STATUS"
-          test "$CONTACT_STATUS" -eq 403
+          test "$CONTACT_STATUS" -eq 403 || { cat /tmp/next-strict.log; exit 1; }
