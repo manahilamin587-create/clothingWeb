@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+
+const emptySubscribe = () => () => {};
 import { useStore } from "@/components/store-provider";
 
 const NAV_LINKS = [
@@ -25,6 +33,9 @@ export function SiteHeader({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { bagCount, wishlistCount, openMiniBag } = useStore();
+  const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const displayBagCount = hydrated ? bagCount : 0;
+  const displayWishlistCount = hydrated ? wishlistCount : 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -251,18 +262,18 @@ export function SiteHeader({
           {/* Wishlist link */}
           <Link
             href="/wishlist"
-            aria-label={`Favorites, ${wishlistCount} saved`}
+            aria-label={`Favorites, ${displayWishlistCount} saved`}
             className="hidden h-11 items-center gap-1 rounded-md px-2 text-sm font-medium text-ink transition-colors hover:bg-cream hover:text-plum sm:inline-flex"
           >
             <svg
               width="18"
               height="18"
               viewBox="0 0 24 24"
-              fill={wishlistCount > 0 ? "currentColor" : "none"}
+              fill={displayWishlistCount > 0 ? "currentColor" : "none"}
               stroke="currentColor"
               strokeWidth="1.6"
               aria-hidden="true"
-              className={wishlistCount > 0 ? "text-plum" : ""}
+              className={displayWishlistCount > 0 ? "text-plum" : ""}
             >
               <path d="M12 21s-6.7-4.35-9.33-8.08C.8 10.25 1.72 6.2 5.2 5.1c2.16-.68 4.46.15 5.8 1.94C12.34 5.25 14.64 4.42 16.8 5.1c3.48 1.1 4.4 5.15 2.53 7.82C18.7 16.65 12 21 12 21Z" />
             </svg>
@@ -270,7 +281,7 @@ export function SiteHeader({
               data-testid="wishlist-count"
               className="font-mono text-[11px] text-muted"
             >
-              {wishlistCount}
+              {displayWishlistCount}
             </span>
           </Link>
 
@@ -302,7 +313,7 @@ export function SiteHeader({
             ref={bagButtonRef}
             type="button"
             onClick={() => openMiniBag(bagButtonRef.current)}
-            aria-label={`Shopping bag, ${bagCount} items`}
+            aria-label={`Shopping bag, ${displayBagCount} items`}
             className="inline-flex h-10 items-center gap-1.5 rounded-md border border-hairline/90 bg-ivory px-2.5 text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-plum hover:bg-cream sm:h-11 sm:px-3"
           >
             <svg
@@ -325,7 +336,7 @@ export function SiteHeader({
               data-testid="bag-count"
               className="inline-flex min-w-5 items-center justify-center rounded-full bg-plum px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ivory"
             >
-              {bagCount}
+              {displayBagCount}
             </span>
           </button>
         </div>
@@ -489,7 +500,7 @@ export function SiteHeader({
                     >
                       <span>Wishlist</span>
                       <span className="font-mono text-xs text-plum">
-                        {wishlistCount}
+                        {displayWishlistCount}
                       </span>
                     </Link>
                   </li>
@@ -501,7 +512,7 @@ export function SiteHeader({
                     >
                       <span>Shopping Bag</span>
                       <span className="font-mono text-xs text-plum">
-                        {bagCount}
+                        {displayBagCount}
                       </span>
                     </Link>
                   </li>

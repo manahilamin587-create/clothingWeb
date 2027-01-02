@@ -1,5 +1,7 @@
 # Loom & Petal — Full-Stack Ready-to-Wear E-Commerce Platform
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-loom--and--petal--tau.vercel.app-4A1D33?style=for-the-badge&logo=vercel&logoColor=FAF6F0)](https://loom-and-petal-tau.vercel.app)
+
 ![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -20,7 +22,7 @@
 
 1. [Project Overview](#1-project-overview)
 2. [Business Problem & Solution](#2-business-problem--solution)
-3. [Live Demo Status](#3-live-demo-status)
+3. [Live Demo](#3-live-demo)
 4. [Website Preview](#4-website-preview)
 5. [Customer-Facing Features](#5-customer-facing-features)
 6. [Admin Dashboard Features](#6-admin-dashboard-features)
@@ -61,10 +63,13 @@ Loom & Petal solves the full operational loop of an apparel boutique:
 
 ---
 
-## 3. Live Demo Status
+## 3. Live Demo
 
-- **Current Status:** Verified locally against an isolated development Supabase database (`loom-store-dev`). No public live deployment URL is published yet.
-- **Public Preview Readiness:** A complete Vercel + dedicated demo Supabase deployment checklist is prepared in [docs/deployment-checklist.md](docs/deployment-checklist.md), including strict public-demo safety flags (`NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true`).
+**[Launch Live Storefront → https://loom-and-petal-tau.vercel.app](https://loom-and-petal-tau.vercel.app)**
+
+- **Deployment:** Publicly hosted on Vercel (Hobby tier) connected to an isolated Supabase demo project (`loom-store-dev`) with `23` published styles (`98` published WebP assets) and automated `pg_cron` background sweeps.
+- **Public Portfolio Safety Mode:** Deployed with `NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true` so visitors can freely browse the catalog, filter by color/size/fabric, save favorites, apply `WELCOME10`, and complete safe Cash on Delivery test checkout using pre-filled synthetic buyer details—without collecting real personal data, real payments, or exposing `/admin` operations.
+- **Deployment Guide:** Full environment setup and rollback checklist in [docs/deployment-checklist.md](docs/deployment-checklist.md).
 
 ---
 
@@ -362,7 +367,7 @@ Detailed sanitized verification records are available in:
 Automated CI runs lint, type checking, unit tests, and production build on every push via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 To deploy a public preview on Vercel with a dedicated demo Supabase project:
-1. Push all migrations (`supabase/migrations/20261231000001`–`000011`) to a dedicated preview Supabase project and run `npm run seed`.
+1. Push all migrations (`supabase/migrations/20261231000001`–`20270101000012`) to a dedicated preview Supabase project and run `npm run seed`.
 2. Import this repository in Vercel (`Next.js` preset, Node.js `22.x`, build command `npm run build`) and configure all public and server-only environment variables with `NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true`.
 3. Configure your deployed domain under Supabase **Authentication → URL Configuration** (`Site URL` and `/auth/callback` redirect URL).
 4. Optionally configure scheduled sweeps via Vercel Cron (`GET /api/cron/sweep`), Supabase `pg_cron`, or an external scheduler (`POST /api/cron/sweep`) with `Authorization: Bearer <CRON_SECRET>`.

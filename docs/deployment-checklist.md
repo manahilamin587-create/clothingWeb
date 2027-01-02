@@ -1,13 +1,13 @@
 # Loom & Petal — Vercel Deployment Guide & Checklist
 
-> **Status:** Deployment-ready locally; no public deployment has been published without owner authorization.
+> **Status:** Live public portfolio demo deployed at **https://loom-and-petal-tau.vercel.app** (`NEXT_PUBLIC_DEMO_MODE=true`, `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true`).
 
 ---
 
 ## 1. Prerequisites & Resource Isolation
 
 - A dedicated **Supabase project** for the public portfolio demo (separate from any production store or unrelated projects).
-- All `11` SQL migrations applied in chronological order (`supabase/migrations/20261231000001` through `20261231000011`).
+- All `12` SQL migrations applied in chronological order (`supabase/migrations/20261231000001` through `20270101000012`, including the idempotent `pg_cron` worker sweep job).
 - Seeded catalog (`npm run seed`): `4` categories, `24` styles (`23` published, `1` unpublished draft `rida-summer-pants`), and `144` SKU variants.
 - A **Vercel account** linked to your GitHub repository (`https://github.com/manahilamin587-create/clothingWeb`).
 

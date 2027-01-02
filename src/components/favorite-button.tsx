@@ -1,6 +1,9 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useStore } from "@/components/store-provider";
+
+const emptySubscribe = () => () => {};
 
 interface FavoriteButtonProps {
   productId: string;
@@ -14,7 +17,8 @@ export function FavoriteButton({
   variant = "icon",
 }: FavoriteButtonProps) {
   const { isWishlisted, toggleWishlist } = useStore();
-  const saved = isWishlisted(productId);
+  const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const saved = hydrated && isWishlisted(productId);
 
   if (variant === "pill") {
     return (
