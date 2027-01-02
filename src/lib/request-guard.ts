@@ -1,3 +1,5 @@
+import { SUPPORTED_DEMO_CITIES, type SupportedCity } from "@/lib/pricing";
+
 const rateBuckets = new Map<string, number[]>();
 
 export function verifySameOrigin(request: Request): boolean {
@@ -43,18 +45,6 @@ export function checkRateLimit(
   return { allowed: true, remaining: Math.max(0, limit - timestamps.length) };
 }
 
-export const PUBLIC_DEMO_BUYER = {
-  buyerName: "Amina Demo",
-  buyerEmail: "demo-buyer@loomdemo.test",
-  buyerPhone: "0300-0000000",
-  shippingAddress: "House 10, Sample Street, Gulberg III",
-  city: "Lahore",
-} as const;
-
-export function isPublicDemoStrict(): boolean {
-  return process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT === "true";
-}
-
 export interface CheckoutBuyerDetails {
   buyerName: string;
   buyerEmail: string;
@@ -63,23 +53,63 @@ export interface CheckoutBuyerDetails {
   city: string;
 }
 
+export const PUBLIC_DEMO_PROFILES: Record<SupportedCity, CheckoutBuyerDetails> = {
+  Lahore: {
+    buyerName: "Amina Demo",
+    buyerEmail: "demo-buyer@loomdemo.test",
+    buyerPhone: "0300-0000000",
+    shippingAddress: "House 10, Sample Street, Gulberg III",
+    city: "Lahore",
+  },
+  Karachi: {
+    buyerName: "Amina Demo",
+    buyerEmail: "demo-buyer@loomdemo.test",
+    buyerPhone: "0300-0000000",
+    shippingAddress: "Flat 4B, Demo Avenue, Clifton Block 5",
+    city: "Karachi",
+  },
+  Islamabad: {
+    buyerName: "Amina Demo",
+    buyerEmail: "demo-buyer@loomdemo.test",
+    buyerPhone: "0300-0000000",
+    shippingAddress: "House 12, Sample Margalla Road, F-7/2",
+    city: "Islamabad",
+  },
+};
+
+export const PUBLIC_DEMO_BUYER = PUBLIC_DEMO_PROFILES.Lahore;
+
+export function normalizeSupportedCity(city?: string | null): SupportedCity {
+  const trimmed = (city ?? "").trim().toLowerCase();
+  const matched = SUPPORTED_DEMO_CITIES.find(
+    (supported) => supported.toLowerCase() === trimmed,
+  );
+  return matched ?? "Lahore";
+}
+
+export function getPublicDemoBuyerForCity(
+  city?: string | null,
+): CheckoutBuyerDetails {
+  const normalized = normalizeSupportedCity(city);
+  return { ...PUBLIC_DEMO_PROFILES[normalized] };
+}
+
+export function isPublicDemoStrict(): boolean {
+  return process.env.NEXT_PUBLIC_PUBLIC_DEMO_STRICT === "true";
+}
+
 /**
  * Returns the canonical buyer details to display, persist, and submit at checkout.
- * In strict public demo mode, always enforces PUBLIC_DEMO_BUYER so autofill or
- * persisted browser storage can never overwrite or store personal visitor details.
+ * In strict public demo mode, always enforces the approved fictional profile for the
+ * selected supported delivery city so autofill or persisted browser storage can never
+ * overwrite or store personal visitor details.
  */
 export function resolveCheckoutBuyerValues(
   strictPublicDemo: boolean,
   candidate?: Partial<CheckoutBuyerDetails> | null,
 ): CheckoutBuyerDetails {
   if (strictPublicDemo) {
-    return {
-      buyerName: PUBLIC_DEMO_BUYER.buyerName,
-      buyerEmail: PUBLIC_DEMO_BUYER.buyerEmail,
-      buyerPhone: PUBLIC_DEMO_BUYER.buyerPhone,
-      shippingAddress: PUBLIC_DEMO_BUYER.shippingAddress,
-      city: PUBLIC_DEMO_BUYER.city,
-    };
+    return getPublicDemoBuyerForCity(candidate?.city);
   }
   return {
     buyerName: candidate?.buyerName ?? "",
@@ -95,16 +125,25 @@ export function isApprovedPublicDemoIdentity(input: {
   buyerEmail: string;
   buyerPhone: string;
   shippingAddress: string;
+  city?: string;
 }): boolean {
-  return (
-    input.buyerName.trim().toLowerCase() ===
-      PUBLIC_DEMO_BUYER.buyerName.toLowerCase() &&
+  const matchesProfile = (profile: CheckoutBuyerDetails) =>
+    input.buyerName.trim().toLowerCase() === profile.buyerName.toLowerCase() &&
     input.buyerEmail.trim().toLowerCase() ===
-      PUBLIC_DEMO_BUYER.buyerEmail.toLowerCase() &&
-    input.buyerPhone.trim() === PUBLIC_DEMO_BUYER.buyerPhone &&
+      profile.buyerEmail.toLowerCase() &&
+    input.buyerPhone.trim() === profile.buyerPhone &&
     input.shippingAddress.trim().toLowerCase() ===
-      PUBLIC_DEMO_BUYER.shippingAddress.toLowerCase()
-  );
+      profile.shippingAddress.toLowerCase();
+
+  if (typeof input.city === "string" && input.city.trim().length > 0) {
+    const matchedCity = SUPPORTED_DEMO_CITIES.find(
+      (supported) => supported.toLowerCase() === input.city!.trim().toLowerCase(),
+    );
+    if (!matchedCity) return false;
+    return matchesProfile(PUBLIC_DEMO_PROFILES[matchedCity]);
+  }
+
+  return Object.values(PUBLIC_DEMO_PROFILES).some(matchesProfile);
 }
 
 export function isSyntheticDemoEmail(email: string): boolean {

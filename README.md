@@ -7,7 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-26_Tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-27_Tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-E2E_Verified-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 
 **Loom & Petal** is a full-stack, mobile-first ready-to-wear clothing e-commerce platform and store operations console built for a fictional Lahore apparel label. It demonstrates production-grade shopping, editorial storefront design, server-authoritative pricing, concurrency-safe inventory locking, Cash on Delivery (COD) order fulfillment, return inspection, and role-based store administration in Pakistani Rupees (PKR).
@@ -217,7 +217,7 @@ erDiagram
     }
 ```
 
-Key database guarantees enforced by 11 additive migrations (`supabase/migrations/20261231000001`–`000011`):
+Key database guarantees enforced by 12 additive migrations (`supabase/migrations/20261231000001`–`20270101000012`):
 - Non-negative stock & prices, unique SKU and `(product_id, color, size)` constraints.
 - Strict Row-Level Security across all tables: public reads limited to published catalog records, customers isolated to their own rows, and direct shopper writes blocked on orders, stock, prices, payments, and staff tables.
 - Privileged payment mutation (`process_payment_event_tx`), outbox processing (`process_outbox_batch_tx`), and hold-release (`release_expired_holds_tx`, `scheduled_worker_sweep_tx`) RPCs are revoked from `PUBLIC`, `anon`, and `authenticated`, and granted exclusively to `service_role`.
@@ -266,7 +266,7 @@ sequenceDiagram
 ## 12. Inventory & Order Management
 
 - **Online Reservation Holds:** Simulated online test orders hold inventory for 15 minutes (`reservation_expires_at`). Unpaid or expired online orders are blocked from both packing and shipping in both PostgreSQL and the admin UI.
-- **Automated Sweeps:** `GET` / `POST /api/cron/sweep` (authenticated via `Authorization: Bearer <CRON_SECRET>`) executes `scheduled_worker_sweep_tx()` to deliver pending outbox receipts and release expired holds once, logging each execution in `public.worker_runs`.
+- **Automated Sweeps (`pg_cron` every 5 minutes):** Migration `20270101000012_schedule_worker_sweep_cron.sql` automatically enables `pg_cron` and registers an idempotent job (`loom_scheduled_worker_sweep`) running `SELECT public.scheduled_worker_sweep_tx();` every **5 minutes** (`*/5 * * * *`) inside Supabase Postgres to deliver pending local outbox receipts and release expired holds once, logging each execution in `public.worker_runs`. The `GET` / `POST /api/cron/sweep` endpoint (authenticated via `Authorization: Bearer <CRON_SECRET>`) remains available for manual triggers or environments without `pg_cron`—do not configure a second overlapping external scheduler while `loom_scheduled_worker_sweep` is active.
 - **Cancellations & Returns:** Pre-dispatch cancellations restore stock exactly once (duplicate cancel requests are idempotent). Delivered orders allow 7-day return requests capped to remaining returnable quantity; staff inspect returned items individually as `resellable` (`+qty` stock restored once) or `damaged` (kept off sale).
 
 ---
@@ -296,7 +296,7 @@ npm ci
 cp .env.example .env.local
 # Edit .env.local with your isolated Supabase project credentials
 
-# 3. Apply database migrations (000001 through 000011)
+# 3. Apply database migrations (12 files: 20261231000001 through 20270101000012)
 # Option A (Local Docker Supabase):
 npx supabase start
 npx supabase db reset
@@ -337,7 +337,7 @@ Copy `.env.example` to `.env.local` (never commit `.env.local` or secret values)
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Supabase publishable/anon key (safe for browser with RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server-only** | Required for `/api/payments/webhook`, `/api/payments/simulator`, `/api/cron/sweep`, and CLI seed scripts |
 | `TRACKING_TOKEN_SECRET` | **Server-only** | Random 32+ byte secret for HMAC payment event signing (required in non-test environments) |
-| `CRON_SECRET` | **Server-only** | Bearer token authenticating `POST /api/cron/sweep` |
+| `CRON_SECRET` | **Server-only** | Bearer token authenticating `GET` / `POST /api/cron/sweep` |
 | `DATABASE_URL` | **Server-only** | Optional direct Postgres URL for local backup/admin tooling |
 
 ---
@@ -347,8 +347,9 @@ Copy `.env.example` to `.env.local` (never commit `.env.local` or secret values)
 | Suite | Command | Coverage |
 | --- | --- | --- |
 | Full Release Gate | `npm run release:check` | Runs ESLint, `next typegen && tsc --noEmit`, Vitest unit tests, and production `next build` |
-| Unit Tests | `npm test` | `26` tests across `6` files (PKR half-up pricing, variant filters, CSV validation, media/concept resolution, dashboard Net Collected math, PKT/UTC conversion, Vercel URL origin resolution, strict demo checkout/contact guards) |
-| Browser E2E Tests | `npm run test:e2e` | Playwright suite across `360 px` mobile and `1440 px` desktop (`23` active tests covering catalog, colour filters, PDP, mini-bag persistence, checkout, keyboard accessibility, SEO/JSON-LD, health & access guards) |
+| Unit Tests | `npm test` | `27` tests across `6` files (PKR half-up pricing, variant filters, CSV validation, media/concept resolution, dashboard Net Collected math, PKT/UTC conversion, Vercel URL origin resolution, strict multi-city demo profiles, `WELCOME10` & free-shipping thresholds) |
+| Browser E2E Tests (Normal Mode) | `npm run test:e2e` | Playwright suite across `360 px` mobile and `1440 px` desktop (`26` active tests covering catalog, colour filters, PDP, sticky mobile purchase bar, mini-bag persistence, city-synced checkout, mobile checkout scrolling, keyboard accessibility, SEO/JSON-LD, health & access guards) |
+| Browser E2E Tests (Strict Public Demo) | `npm run test:e2e:strict` | Playwright suite with `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true` across `390 px` mobile and `1440 px` desktop (`5` active non-mutating tests verifying strict contact lock, read-only demo buyer fields, Lahore/Karachi/Islamabad address & quote synchronization, mobile scrolling, sticky bar, and multi-viewport responsiveness) |
 | Media Manifest Check | `npm run media:check` | Validates all `46` published style/color pairs (`92` front+detail slots) and `6` campaign slots for broken paths, duplicates, and provenance (`92/92` product WebPs + `6/6` campaign WebPs integrated as `ai_generated_concept`; `0` published SVG placeholders remaining) |
 | Backup & Restore Drill | `npm run backup:demo && npm run verify:backup` | Exports catalog/rules and media separately, then verifies isolated restore counts and media integrity |
 | Dependency Security | `npm audit --omit=dev` | Production dependency vulnerability scan (`0` vulnerabilities) |
@@ -370,7 +371,7 @@ To deploy a public preview on Vercel with a dedicated demo Supabase project:
 1. Push all migrations (`supabase/migrations/20261231000001`–`20270101000012`) to a dedicated preview Supabase project and run `npm run seed`.
 2. Import this repository in Vercel (`Next.js` preset, Node.js `22.x`, build command `npm run build`) and configure all public and server-only environment variables with `NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_PUBLIC_DEMO_STRICT=true`.
 3. Configure your deployed domain under Supabase **Authentication → URL Configuration** (`Site URL` and `/auth/callback` redirect URL).
-4. Optionally configure scheduled sweeps via Vercel Cron (`GET /api/cron/sweep`), Supabase `pg_cron`, or an external scheduler (`POST /api/cron/sweep`) with `Authorization: Bearer <CRON_SECRET>`.
+4. Migration `20270101000012_schedule_worker_sweep_cron.sql` automatically schedules the `loom_scheduled_worker_sweep` `pg_cron` job every **5 minutes** (`*/5 * * * *`) inside Supabase Postgres. Do **not** add an overlapping Vercel Cron or external scheduler unless you intentionally unschedule the `pg_cron` job first.
 5. Complete the post-deploy verification checklist in [docs/deployment-checklist.md](docs/deployment-checklist.md).
 
 ---

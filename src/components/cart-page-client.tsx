@@ -29,8 +29,14 @@ export function CartPageClient() {
   } = useStore();
 
   const [promoInput, setPromoInput] = useState(couponCode);
+  const [prevCouponCode, setPrevCouponCode] = useState(couponCode);
   const [checkoutPausedMsg, setCheckoutPausedMsg] = useState("");
   const [recheckingForCheckout, setRecheckingForCheckout] = useState(false);
+
+  if (couponCode !== prevCouponCode) {
+    setPrevCouponCode(couponCode);
+    setPromoInput(couponCode);
+  }
 
   // Recheck live prices & stock whenever /cart opens (Task 2.12)
   useEffect(() => {

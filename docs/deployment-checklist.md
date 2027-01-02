@@ -54,13 +54,13 @@ In your demo Supabase project (**Authentication → URL Configuration**):
 
 ---
 
-## 5. Scheduled Background Sweeps (Optional on Hobby Plan)
+## 5. Scheduled Background Sweeps (Automatic via Supabase `pg_cron`)
 
-`GET` and `POST /api/cron/sweep` execute `public.scheduled_worker_sweep_tx()` (processing pending local inbox receipts and releasing expired 15-minute payment holds) when called with `Authorization: Bearer <CRON_SECRET>`.
+Migration `supabase/migrations/20270101000012_schedule_worker_sweep_cron.sql` automatically enables `pg_cron` and creates a single idempotent Postgres job (`loom_scheduled_worker_sweep`) that executes `SELECT public.scheduled_worker_sweep_tx();` every **5 minutes** (`*/5 * * * *`). It delivers pending local inbox receipts and releases expired 15-minute payment holds without requiring a paid Vercel Cron plan.
 
-- **Option A — Vercel Cron Jobs:** On Vercel Pro or schedules supported by your plan, add a `vercel.json` cron entry pointing to `/api/cron/sweep` (Vercel automatically sends `Authorization: Bearer $CRON_SECRET` on `GET`). On Hobby plans, daily crons are supported; for 1-minute cadence use Option B or C.
-- **Option B — Supabase `pg_cron`:** Schedule `SELECT public.scheduled_worker_sweep_tx();` every minute directly inside Supabase Postgres.
-- **Option C — External Scheduler / GitHub Actions:** Call `POST https://your-project.vercel.app/api/cron/sweep` with header `Authorization: Bearer <CRON_SECRET>`.
+- **Default (Recommended — Already Configured by Migration 12):** Verify the job is active in Supabase with `SELECT jobname, schedule, active FROM cron.job WHERE jobname = 'loom_scheduled_worker_sweep';`.
+- **Avoid Duplicate Schedules:** Because migration `20270101000012` schedules `loom_scheduled_worker_sweep` automatically, do **not** configure an additional Vercel Cron or external HTTP cron targeting `/api/cron/sweep` unless you first unschedule the `pg_cron` job (`SELECT cron.unschedule('loom_scheduled_worker_sweep');`).
+- **Manual / Alternative HTTP Endpoint:** `GET` and `POST /api/cron/sweep` (authenticated with `Authorization: Bearer <CRON_SECRET>`) execute the same `scheduled_worker_sweep_tx()` function on demand when `SUPABASE_SERVICE_ROLE_KEY` is configured.
 
 ---
 

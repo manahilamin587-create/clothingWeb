@@ -27,7 +27,7 @@ export function ProductDetailClient({
   supportedCities = [],
 }: ProductDetailClientProps) {
   const router = useRouter();
-  const { addToBag } = useStore();
+  const { addToBag, miniBagOpen } = useStore();
 
   const defaultColor = useMemo(() => {
     if (
@@ -63,6 +63,8 @@ export function ProductDetailClient({
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [primaryCtaInView, setPrimaryCtaInView] = useState(true);
+  const [footerInView, setFooterInView] = useState(false);
 
   // Sync PDP colour & size when navigating between variants of the same product (e.g. from Mini Bag)
   if (defaultColor !== prevDefaultColor || initialValidSize !== prevInitialValidSize) {
@@ -78,6 +80,8 @@ export function ProductDetailClient({
   const zoomCloseRef = useRef<HTMLButtonElement>(null);
   const touchStartXRef = useRef<number | null>(null);
   const sizeSectionRef = useRef<HTMLDivElement>(null);
+  const primaryAddBtnRef = useRef<HTMLButtonElement>(null);
+  const addingLockRef = useRef<boolean>(false);
 
   const colorVariants = useMemo(
     () => product.variants.filter((v) => v.color === selectedColor),
@@ -174,8 +178,67 @@ export function ProductDetailClient({
     syncUrlParams(selectedColor, variant.size);
   };
 
+  // Observe primary Add to Bag button & footer so the sticky mobile bar only appears
+  // when the primary button is out of the usable viewport and never covers footer links.
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    const headerHeight = Math.ceil(
+      document.querySelector("header")?.getBoundingClientRect().height ?? 96,
+    );
+
+    const primaryEl = primaryAddBtnRef.current;
+    let primaryObserver: IntersectionObserver | null = null;
+    if (primaryEl) {
+      primaryObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setPrimaryCtaInView(entry.isIntersecting);
+          }
+        },
+        {
+          root: null,
+          rootMargin: `-${headerHeight}px 0px 0px 0px`,
+          threshold: 0.1,
+        },
+      );
+      primaryObserver.observe(primaryEl);
+    }
+
+    const footerEl =
+      document.getElementById("site-footer-sentinel") ??
+      document.querySelector("footer");
+    let footerObserver: IntersectionObserver | null = null;
+    if (footerEl) {
+      footerObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setFooterInView(entry.isIntersecting);
+          }
+        },
+        {
+          root: null,
+          threshold: 0.05,
+        },
+      );
+      footerObserver.observe(footerEl);
+    }
+
+    return () => {
+      primaryObserver?.disconnect();
+      footerObserver?.disconnect();
+    };
+  }, []);
+
   const handleAddToBag = async () => {
-    if (!selectedVariant || selectedVariant.stock <= 0) return;
+    if (!selectedVariant || selectedVariant.stock <= 0 || addingLockRef.current) {
+      return;
+    }
+    addingLockRef.current = true;
     setAdding(true);
     try {
       await addToBag(
@@ -184,6 +247,7 @@ export function ProductDetailClient({
         `${product.name} (${selectedVariant.color} ${selectedVariant.size})`,
       );
     } finally {
+      addingLockRef.current = false;
       setAdding(false);
     }
   };
@@ -208,9 +272,11 @@ export function ProductDetailClient({
   };
 
   const allSoldOut = product.totalStock === 0;
+  const stickyBarVisible =
+    !primaryCtaInView && !footerInView && !zoomOpen && !miniBagOpen;
 
   return (
-    <div className="pb-20 md:pb-0">
+    <div className="pb-6 md:pb-0">
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Left 7 columns: High-Resolution Color-Specific Gallery + Swipe + Zoom */}
         <div className="lg:col-span-7">
@@ -498,6 +564,7 @@ export function ProductDetailClient({
               </div>
 
               <button
+                ref={primaryAddBtnRef}
                 type="button"
                 disabled={!selectedVariant || adding}
                 onClick={() => void handleAddToBag()}
@@ -625,28 +692,42 @@ export function ProductDetailClient({
         </div>
       </div>
 
-      {/* Sticky Mobile Add-to-Bag Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-ivory/95 px-4 py-3 backdrop-blur-md md:hidden">
+      {/* Sticky Mobile Add-to-Bag Bar — only visible when primary CTA is outside viewport */}
+      <div
+        data-testid="sticky-mobile-bar"
+        data-visible={stickyBarVisible ? "true" : "false"}
+        aria-hidden={!stickyBarVisible}
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-ivory/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md transition-all duration-200 motion-reduce:transition-none md:hidden ${
+          stickyBarVisible
+            ? "visible translate-y-0 opacity-100"
+            : "invisible pointer-events-none translate-y-full opacity-0"
+        }`}
+      >
         <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate font-serif text-base font-semibold text-ink">
               {product.name}
             </p>
             <p className="text-xs font-semibold text-plum">
-              {formatPkr(displayPrice)}
-              {selectedSize ? ` · ${selectedColor} / ${selectedSize}` : ""}
+              {formatPkr(selectedVariant ? selectedVariant.pricePkr * qty : displayPrice)}
+              {selectedSize ? ` · ${selectedColor} / ${selectedSize}` : ` · ${selectedColor}`}
+              {selectedVariant && qty > 1 ? ` × ${qty}` : ""}
             </p>
           </div>
           <button
             type="button"
             data-testid="sticky-add-to-bag-btn"
-            disabled={allSoldOut || adding}
+            tabIndex={stickyBarVisible ? 0 : -1}
+            disabled={allSoldOut || adding || !stickyBarVisible}
             onClick={() => {
               if (selectedVariant) {
                 void handleAddToBag();
               } else {
+                const prefersReducedMotion = window.matchMedia(
+                  "(prefers-reduced-motion: reduce)",
+                ).matches;
                 sizeSectionRef.current?.scrollIntoView({
-                  behavior: "smooth",
+                  behavior: prefersReducedMotion ? "auto" : "smooth",
                   block: "center",
                 });
               }

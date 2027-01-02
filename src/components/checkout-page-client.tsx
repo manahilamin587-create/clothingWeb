@@ -7,7 +7,9 @@ import { SafeProductImage } from "@/components/safe-product-image";
 import { useStore } from "@/components/store-provider";
 import { formatPkr, SUPPORTED_DEMO_CITIES } from "@/lib/pricing";
 import {
+  getPublicDemoBuyerForCity,
   isPublicDemoStrict,
+  normalizeSupportedCity,
   PUBLIC_DEMO_BUYER,
   resolveCheckoutBuyerValues,
 } from "@/lib/request-guard";
@@ -28,6 +30,7 @@ interface PersistedAttempt {
   attemptKey: string;
   uncertain: boolean;
   step: CheckoutStep;
+  reviewSignature?: string;
   buyerName: string;
   buyerEmail: string;
   buyerPhone: string;
@@ -35,6 +38,26 @@ interface PersistedAttempt {
   cityInput: string;
   promoInput: string;
   paymentMethod: "cod" | "online_sim";
+}
+
+function scrollToCheckoutElement(el: HTMLElement | null, focus = true) {
+  if (!el || typeof window === "undefined") return;
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  const headerEl = document.querySelector("header");
+  const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 104;
+  const targetTop =
+    el.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+
+  window.scrollTo({
+    top: Math.max(0, targetTop),
+    behavior: prefersReducedMotion ? "auto" : "smooth",
+  });
+
+  if (focus) {
+    el.focus({ preventScroll: true });
+  }
 }
 
 function createAttemptKey(): string {
@@ -55,6 +78,10 @@ function readPersistedAttempt(): PersistedAttempt | null {
       attemptKey: parsed.attemptKey,
       uncertain: Boolean(parsed.uncertain),
       step: parsed.step === "review" ? "review" : "details",
+      reviewSignature:
+        typeof parsed.reviewSignature === "string"
+          ? parsed.reviewSignature
+          : undefined,
       buyerName: parsed.buyerName ?? "",
       buyerEmail: parsed.buyerEmail ?? "",
       buyerPhone: parsed.buyerPhone ?? "",
@@ -114,11 +141,14 @@ export function CheckoutPageClient({
     initialBuyer.shippingAddress,
   );
   const [cityInput, setCityInput] = useState(initialBuyer.city);
+  const [prevStoreCity, setPrevStoreCity] = useState(city);
   const [promoInput, setPromoInput] = useState(couponCode);
+  const [prevStoreCoupon, setPrevStoreCoupon] = useState(couponCode);
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "online_sim">("cod");
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
+  const [reviewNotice, setReviewNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [sessionReady, setSessionReady] = useState<boolean>(true);
   const [sessionWarning, setSessionWarning] = useState<string>("");
@@ -126,17 +156,74 @@ export function CheckoutPageClient({
 
   const attemptKeyRef = useRef<string>(createAttemptKey());
   const inFlightRef = useRef<boolean>(false);
+  const reviewedSignatureRef = useRef<string | null>(null);
+  const pendingStepScrollRef = useRef<boolean>(false);
+  const checkoutHeadingRef = useRef<HTMLHeadingElement>(null);
+  const errorBannerRef = useRef<HTMLDivElement>(null);
 
+  if (city !== prevStoreCity) {
+    setPrevStoreCity(city);
+    setCityInput(city);
+  }
+  if (couponCode !== prevStoreCoupon) {
+    setPrevStoreCoupon(couponCode);
+    setPromoInput(couponCode);
+  }
+
+  const activeBuyer = resolveCheckoutBuyerValues(strictPublicDemo, {
+    buyerName,
+    buyerEmail,
+    buyerPhone,
+    shippingAddress,
+    city: strictPublicDemo ? city : cityInput,
+  });
+
+  const itemsSig = items
+    .map((item) => `${item.variantId}:${item.qty}`)
+    .sort()
+    .join(",");
+  const citySig = (strictPublicDemo ? city : cityInput).trim().toLowerCase();
+  const couponSig = couponCode.trim().toUpperCase();
+  const checkoutSignature = `${citySig}|${couponSig}|${itemsSig}`;
+
+  // Keep quote fresh for the currently selected city & coupon
   useEffect(() => {
-    if (strictPublicDemo && city !== PUBLIC_DEMO_BUYER.city) {
-      setCity(PUBLIC_DEMO_BUYER.city);
-    } else {
-      void refreshQuote();
-    }
-  }, [strictPublicDemo, city, setCity, refreshQuote]);
+    void refreshQuote({ city });
+  }, [city, refreshQuote]);
 
-  // Hydrate any persisted in-flight/reviewed attempt across refresh or reconnect
-  // In strict public demo mode, always enforce PUBLIC_DEMO_BUYER so stale/autofilled PII never overrides it
+  // Scroll & move keyboard focus to checkout heading when transitioning between steps
+  useEffect(() => {
+    if (!pendingStepScrollRef.current) return;
+    pendingStepScrollRef.current = false;
+    const rafId = requestAnimationFrame(() => {
+      scrollToCheckoutElement(checkoutHeadingRef.current, true);
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [step]);
+
+  // Invalidate outdated checkout review whenever city, coupon, or bag contents change
+  useEffect(() => {
+    if (
+      step === "review" &&
+      !uncertainAttempt &&
+      reviewedSignatureRef.current !== null &&
+      reviewedSignatureRef.current !== checkoutSignature
+    ) {
+      reviewedSignatureRef.current = null;
+      attemptKeyRef.current = createAttemptKey();
+      writePersistedAttempt(null);
+      pendingStepScrollRef.current = true;
+      queueMicrotask(() => {
+        setStep("details");
+        setReviewNotice(
+          "Delivery city, promo code, or bag items changed. Please confirm your updated order summary before continuing.",
+        );
+      });
+    }
+  }, [step, uncertainAttempt, checkoutSignature]);
+
+  // Hydrate any persisted in-flight/reviewed attempt across refresh or reconnect.
+  // Preserves the single-source-of-truth StoreProvider city (never overwrites Karachi with stale Lahore).
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -144,12 +231,19 @@ export function CheckoutPageClient({
       const saved = readPersistedAttempt();
       if (!saved) return;
       attemptKeyRef.current = saved.attemptKey;
+
+      const currentCity = normalizeSupportedCity(
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("loom_delivery_city_v1") || city
+          : city,
+      );
+
       const hydratedBuyer = resolveCheckoutBuyerValues(strictPublicDemo, {
         buyerName: saved.buyerName,
         buyerEmail: saved.buyerEmail,
         buyerPhone: saved.buyerPhone,
         shippingAddress: saved.shippingAddress,
-        city: saved.cityInput,
+        city: strictPublicDemo ? currentCity : saved.cityInput || currentCity,
       });
       setBuyerName(hydratedBuyer.buyerName);
       setBuyerEmail(hydratedBuyer.buyerEmail);
@@ -159,14 +253,22 @@ export function CheckoutPageClient({
       if (saved.promoInput) setPromoInput(saved.promoInput);
       setPaymentMethod(saved.paymentMethod);
       setUncertainAttempt(saved.uncertain);
-      if (saved.step === "review") {
+
+      const savedCityMatches =
+        !saved.cityInput ||
+        saved.cityInput.trim().toLowerCase() === currentCity.toLowerCase();
+      if (
+        saved.step === "review" &&
+        (saved.uncertain || savedCityMatches)
+      ) {
+        reviewedSignatureRef.current = saved.reviewSignature ?? null;
         setStep("review");
       }
     });
     return () => {
       active = false;
     };
-  }, [strictPublicDemo]);
+  }, [strictPublicDemo, city]);
 
   // Establish and confirm stable HttpOnly guest session BEFORE order submission
   useEffect(() => {
@@ -219,26 +321,19 @@ export function CheckoutPageClient({
     };
   }, [isSignedIn]);
 
-  const activeBuyer = resolveCheckoutBuyerValues(strictPublicDemo, {
-    buyerName,
-    buyerEmail,
-    buyerPhone,
-    shippingAddress,
-    city: cityInput,
-  });
-
   const persistAttemptState = (overrides: Partial<PersistedAttempt> = {}) => {
     const safeBuyer = resolveCheckoutBuyerValues(strictPublicDemo, {
       buyerName: overrides.buyerName ?? buyerName,
       buyerEmail: overrides.buyerEmail ?? buyerEmail,
       buyerPhone: overrides.buyerPhone ?? buyerPhone,
       shippingAddress: overrides.shippingAddress ?? shippingAddress,
-      city: overrides.cityInput ?? cityInput,
+      city: overrides.cityInput ?? (strictPublicDemo ? city : cityInput),
     });
     writePersistedAttempt({
       attemptKey: attemptKeyRef.current,
       uncertain: overrides.uncertain ?? uncertainAttempt,
       step: overrides.step ?? step,
+      reviewSignature: overrides.reviewSignature ?? reviewedSignatureRef.current ?? undefined,
       buyerName: safeBuyer.buyerName,
       buyerEmail: safeBuyer.buyerEmail,
       buyerPhone: safeBuyer.buyerPhone,
@@ -282,13 +377,42 @@ export function CheckoutPageClient({
     return errs;
   };
 
+  const handleReturnToDetails = () => {
+    reviewedSignatureRef.current = null;
+    pendingStepScrollRef.current = true;
+    setStep("details");
+  };
+
+  const handleStrictCityChange = (nextCity: string) => {
+    const normalized = normalizeSupportedCity(nextCity);
+    resetAttemptKey();
+    setReviewNotice("");
+    setCityInput(normalized);
+    setCity(normalized);
+  };
+
   const handleContinueToReview = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError("");
+    setReviewNotice("");
     const errs = validateDetails();
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
       setFormError("Please fix the highlighted delivery details before continuing.");
+      const fieldOrder: Array<[keyof FieldErrors, string]> = [
+        ["buyerName", "chk-name"],
+        ["buyerEmail", "chk-email"],
+        ["buyerPhone", "chk-phone"],
+        ["shippingAddress", "chk-address"],
+        ["city", "chk-city"],
+      ];
+      const firstInvalidId = fieldOrder.find(([key]) => Boolean(errs[key]))?.[1];
+      requestAnimationFrame(() => {
+        const targetEl = firstInvalidId
+          ? document.getElementById(firstInvalidId)
+          : errorBannerRef.current;
+        scrollToCheckoutElement(targetEl ?? errorBannerRef.current, true);
+      });
       return;
     }
     setFieldErrors({});
@@ -298,13 +422,10 @@ export function CheckoutPageClient({
       buyerEmail,
       buyerPhone,
       shippingAddress,
-      city: cityInput,
+      city: strictPublicDemo ? city : cityInput,
     });
 
-    const matchedCity =
-      SUPPORTED_DEMO_CITIES.find(
-        (c) => c.toLowerCase() === safeBuyer.city.trim().toLowerCase(),
-      ) ?? PUBLIC_DEMO_BUYER.city;
+    const matchedCity = normalizeSupportedCity(safeBuyer.city);
     setCity(matchedCity);
 
     const fresh = await refreshQuote({
@@ -313,18 +434,35 @@ export function CheckoutPageClient({
     });
     if (!fresh) {
       setFormError("Could not verify your bag right now. Please try again.");
+      requestAnimationFrame(() =>
+        scrollToCheckoutElement(errorBannerRef.current, true),
+      );
       return;
     }
     if (fresh.hasBlockingConflicts) {
       setFormError(
         "One or more items in your bag changed stock or price. Please review your bag first.",
       );
+      requestAnimationFrame(() =>
+        scrollToCheckoutElement(errorBannerRef.current, true),
+      );
       return;
     }
     if (!uncertainAttempt) {
       attemptKeyRef.current = createAttemptKey();
     }
-    persistAttemptState({ step: "review", cityInput: matchedCity });
+    const itemsSig = items
+      .map((item) => `${item.variantId}:${item.qty}`)
+      .sort()
+      .join(",");
+    const nextSignature = `${matchedCity.toLowerCase()}|${(fresh.coupon.appliedCode ?? promoInput.trim()).toUpperCase()}|${itemsSig}`;
+    reviewedSignatureRef.current = nextSignature;
+    persistAttemptState({
+      step: "review",
+      cityInput: matchedCity,
+      reviewSignature: nextSignature,
+    });
+    pendingStepScrollRef.current = true;
     setStep("review");
   };
 
@@ -341,10 +479,16 @@ export function CheckoutPageClient({
         sessionWarning ||
           "Checkout session is not confirmed yet. Enable cookies and try again.",
       );
+      requestAnimationFrame(() =>
+        scrollToCheckoutElement(errorBannerRef.current, true),
+      );
       return;
     }
     if (!acceptedTerms) {
       setFormError("Please confirm you understand this is a demo test order.");
+      requestAnimationFrame(() =>
+        scrollToCheckoutElement(errorBannerRef.current, true),
+      );
       return;
     }
 
@@ -359,7 +503,7 @@ export function CheckoutPageClient({
       buyerEmail,
       buyerPhone,
       shippingAddress,
-      city: cityInput,
+      city: strictPublicDemo ? city : cityInput,
     });
 
     try {
@@ -399,6 +543,9 @@ export function CheckoutPageClient({
         if (data.fieldErrors) setFieldErrors(data.fieldErrors);
         setFormError(
           data.error ?? "Unable to place order. Your bag has been preserved.",
+        );
+        requestAnimationFrame(() =>
+          scrollToCheckoutElement(errorBannerRef.current, true),
         );
         // Definitive pre-commit rejection: safe to resolve uncertainty & allow edits
         if (
@@ -485,7 +632,12 @@ export function CheckoutPageClient({
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
             {isSignedIn ? "Customer Checkout" : "Guest Checkout · No Account Required"}
           </p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold text-plum sm:text-4xl">
+          <h1
+            ref={checkoutHeadingRef}
+            tabIndex={-1}
+            data-testid="checkout-step-heading"
+            className="mt-1 scroll-mt-32 font-serif text-3xl font-semibold text-plum focus:outline-none sm:text-4xl"
+          >
             {step === "details" ? "Delivery & Payment" : "Review Your Order"}
           </h1>
         </div>
@@ -566,11 +718,23 @@ export function CheckoutPageClient({
         </div>
       ) : null}
 
+      {reviewNotice ? (
+        <div
+          role="status"
+          data-testid="checkout-review-invalidated"
+          className="rounded-xl border border-plum/30 bg-blush/60 px-4 py-3 text-sm text-ink"
+        >
+          {reviewNotice}
+        </div>
+      ) : null}
+
       {formError ? (
         <div
+          ref={errorBannerRef}
+          tabIndex={-1}
           role="alert"
           data-testid="checkout-error"
-          className="rounded-xl border border-alert/40 bg-alert/10 px-4 py-3 text-sm font-medium text-alert"
+          className="scroll-mt-32 rounded-xl border border-alert/40 bg-alert/10 px-4 py-3 text-sm font-medium text-alert focus:outline-none"
         >
           {formError}
         </div>
@@ -595,11 +759,15 @@ export function CheckoutPageClient({
                       type="button"
                       data-testid="fill-demo-buyer-btn"
                       onClick={() => {
-                        setBuyerName(PUBLIC_DEMO_BUYER.buyerName);
-                        setBuyerEmail(PUBLIC_DEMO_BUYER.buyerEmail);
-                        setBuyerPhone(PUBLIC_DEMO_BUYER.buyerPhone);
-                        setShippingAddress(PUBLIC_DEMO_BUYER.shippingAddress);
-                        setCityInput(PUBLIC_DEMO_BUYER.city);
+                        const demoProfile = getPublicDemoBuyerForCity(city);
+                        setBuyerName(demoProfile.buyerName);
+                        setBuyerEmail(demoProfile.buyerEmail);
+                        setBuyerPhone(demoProfile.buyerPhone);
+                        setShippingAddress(demoProfile.shippingAddress);
+                        setCityInput(demoProfile.city);
+                        if (demoProfile.city !== city) {
+                          setCity(demoProfile.city);
+                        }
                         setFieldErrors({});
                         setFormError("");
                       }}
@@ -752,30 +920,60 @@ export function CheckoutPageClient({
                   <label htmlFor="chk-city" className="block text-sm font-medium text-ink">
                     City * (Supported demo cities: Lahore, Karachi, Islamabad)
                   </label>
-                  <input
-                    id="chk-city"
-                    name="city"
-                    autoComplete="off"
-                    readOnly={strictPublicDemo}
-                    aria-readonly={strictPublicDemo ? "true" : undefined}
-                    list={strictPublicDemo ? undefined : "supported-demo-cities"}
-                    value={activeBuyer.city}
-                    onChange={(e) => {
-                      if (!strictPublicDemo) setCityInput(e.target.value);
-                    }}
-                    aria-invalid={Boolean(fieldErrors.city)}
-                    aria-describedby={fieldErrors.city ? "chk-city-err" : undefined}
-                    className={`mt-1.5 h-11 w-full rounded-md border border-hairline px-3.5 text-sm ${
-                      strictPublicDemo
-                        ? "cursor-default bg-ivory/80 text-muted"
-                        : "bg-white text-ink"
-                    }`}
-                  />
-                  <datalist id="supported-demo-cities">
-                    {SUPPORTED_DEMO_CITIES.map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
+                  {strictPublicDemo ? (
+                    <select
+                      id="chk-city"
+                      name="city"
+                      value={activeBuyer.city}
+                      onChange={(e) => handleStrictCityChange(e.target.value)}
+                      className="mt-1.5 h-11 w-full rounded-md border border-hairline bg-white px-3.5 text-sm text-ink"
+                    >
+                      {SUPPORTED_DEMO_CITIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <>
+                      <input
+                        id="chk-city"
+                        name="city"
+                        autoComplete="off"
+                        list="supported-demo-cities"
+                        value={activeBuyer.city}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setCityInput(nextVal);
+                          const matched = SUPPORTED_DEMO_CITIES.find(
+                            (c) => c.toLowerCase() === nextVal.trim().toLowerCase(),
+                          );
+                          if (matched) {
+                            setCity(matched);
+                          }
+                        }}
+                        aria-invalid={Boolean(fieldErrors.city)}
+                        aria-describedby={fieldErrors.city ? "chk-city-err" : undefined}
+                        className="mt-1.5 h-11 w-full rounded-md border border-hairline bg-white px-3.5 text-sm text-ink"
+                      />
+                      <datalist id="supported-demo-cities">
+                        {SUPPORTED_DEMO_CITIES.map((c) => (
+                          <option key={c} value={c} />
+                        ))}
+                      </datalist>
+                    </>
+                  )}
+                  {quote?.shipping.estimatedDays &&
+                  quote.shipping.city.toLowerCase() ===
+                    activeBuyer.city.trim().toLowerCase() ? (
+                    <p
+                      data-testid="chk-city-eta"
+                      className="mt-1 text-xs text-muted"
+                    >
+                      Est. delivery to {quote.shipping.city}:{" "}
+                      {quote.shipping.estimatedDays}
+                    </p>
+                  ) : null}
                   {fieldErrors.city ? (
                     <p id="chk-city-err" className="mt-1 text-xs font-medium text-alert">
                       {fieldErrors.city}
@@ -876,15 +1074,19 @@ export function CheckoutPageClient({
                 {!strictPublicDemo ? (
                   <button
                     type="button"
-                    onClick={() => setStep("details")}
+                    onClick={handleReturnToDetails}
                     className="text-xs font-semibold text-plum underline"
                   >
                     Edit
                   </button>
                 ) : (
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    Sample Demo
-                  </span>
+                  <button
+                    type="button"
+                    onClick={handleReturnToDetails}
+                    className="text-xs font-semibold text-plum underline"
+                  >
+                    Change city
+                  </button>
                 )}
               </div>
 
@@ -902,7 +1104,7 @@ export function CheckoutPageClient({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setStep("details")}
+                  onClick={handleReturnToDetails}
                   className="text-xs font-semibold text-plum underline"
                 >
                   Edit
@@ -982,18 +1184,27 @@ export function CheckoutPageClient({
 
               <button
                 type="button"
-                disabled={submitting || quoteLoading || Boolean(quote?.hasBlockingConflicts)}
+                disabled={
+                  submitting ||
+                  quoteLoading ||
+                  Boolean(quote?.hasBlockingConflicts) ||
+                  (quote != null &&
+                    quote.shipping.city.toLowerCase() !==
+                      activeBuyer.city.trim().toLowerCase())
+                }
                 onClick={() => void handlePlaceOrder()}
                 data-testid="place-order-btn"
                 className="inline-flex h-12 w-full items-center justify-center rounded-md bg-plum px-6 text-sm font-semibold text-ivory hover:bg-plum-hover disabled:opacity-50"
               >
                 {submitting
                   ? "Placing order..."
-                  : uncertainAttempt
-                    ? `Check & Complete Order · ${formatPkr(quote?.totalPkr ?? 0)}`
-                    : paymentMethod === "cod"
-                      ? `Place COD Order · ${formatPkr(quote?.totalPkr ?? 0)}`
-                      : `Try Test Payment · ${formatPkr(quote?.totalPkr ?? 0)}`}
+                  : quoteLoading
+                    ? "Updating quote..."
+                    : uncertainAttempt
+                      ? `Check & Complete Order · ${formatPkr(quote?.totalPkr ?? 0)}`
+                      : paymentMethod === "cod"
+                        ? `Place COD Order · ${formatPkr(quote?.totalPkr ?? 0)}`
+                        : `Try Test Payment · ${formatPkr(quote?.totalPkr ?? 0)}`}
               </button>
             </div>
           )}

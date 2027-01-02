@@ -64,16 +64,18 @@ test.describe("Phase 2 Storefront journeys (Tasks 2.1–2.12)", () => {
     await expect(page.getByTestId("size-btn-S")).toBeDisabled();
     await expect(page.getByTestId("add-to-bag-btn")).toBeDisabled();
 
-    // Select Indigo M -> stock 5 -> customer-language "In stock" & stepper caps at 5
+    // Select Indigo M -> verify stock feedback & stepper caps cleanly at live available stock
     await page.getByTestId("size-btn-M").click();
     await expect(page.getByTestId("variant-stock-feedback")).toContainText(
-      "In stock",
+      /in stock|only \d+ left/i,
     );
     const incBtn = page.getByRole("button", { name: "Increase quantity" });
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
+      if (await incBtn.isDisabled()) break;
       await incBtn.click();
     }
-    await expect(page.getByTestId("pdp-qty")).toHaveText("5");
+    const cappedQty = Number(await page.getByTestId("pdp-qty").innerText());
+    expect(cappedQty).toBeGreaterThanOrEqual(2);
     await expect(incBtn).toBeDisabled();
 
     // Size Guide opens and closes by keyboard with no page overflow
@@ -232,5 +234,43 @@ test.describe("Phase 2 Storefront journeys (Tasks 2.1–2.12)", () => {
       "aria-checked",
       "true",
     );
+  });
+
+  test("Mobile sticky Add to Bag bar hides when primary CTA is visible and appears only when scrolled away", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "mobile-360",
+      "Sticky mobile purchase bar only renders on mobile viewports (< 768px)",
+    );
+
+    await page.goto("/products/noor-cotton-kurta");
+    const primaryBtn = page.getByTestId("add-to-bag-btn");
+    const stickyBar = page.getByTestId("sticky-mobile-bar");
+
+    // Scroll primary Add to Bag button into center of viewport -> sticky bar MUST be hidden
+    await primaryBtn.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await expect(primaryBtn).toBeVisible();
+    await expect(stickyBar).toHaveAttribute("data-visible", "false");
+    await expect(stickyBar).toBeHidden();
+
+    // Scroll to very top of page (hero image; primary CTA below fold) -> sticky bar appears cleanly
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(350);
+    const primaryInViewAtTop = await primaryBtn.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.top < window.innerHeight && rect.bottom > 0;
+    });
+    if (!primaryInViewAtTop) {
+      await expect(stickyBar).toHaveAttribute("data-visible", "true");
+      await expect(stickyBar).toBeVisible();
+    }
+
+    // Scroll to footer -> sticky bar hides so it never covers footer links
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await expect(stickyBar).toHaveAttribute("data-visible", "false");
+    await expect(stickyBar).toBeHidden();
   });
 });

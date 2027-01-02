@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { calculateOrderPricing } from "@/lib/pricing";
 import {
+  getPublicDemoBuyerForCity,
   isApprovedPublicDemoIdentity,
   isPublicDemoStrict,
+  normalizeSupportedCity,
   PUBLIC_DEMO_BUYER,
+  PUBLIC_DEMO_PROFILES,
   resolveCheckoutBuyerValues,
 } from "@/lib/request-guard";
 import { getSiteOrigin } from "@/lib/site-url";
@@ -33,10 +37,28 @@ describe("Phase 5 dynamic store rules & banners (Task 5.5)", () => {
 });
 
 describe("Phase 5 strict public demo identity guard (Task 5.9 / T18)", () => {
-  it("accepts only the canonical synthetic demo buyer identity and rejects real visitor PII", () => {
-    expect(isApprovedPublicDemoIdentity(PUBLIC_DEMO_BUYER)).toBe(true);
+  it("accepts all three approved city fictional demo profiles and rejects mismatched city/address or real PII", () => {
+    expect(isApprovedPublicDemoIdentity(PUBLIC_DEMO_PROFILES.Lahore)).toBe(true);
+    expect(isApprovedPublicDemoIdentity(PUBLIC_DEMO_PROFILES.Karachi)).toBe(true);
+    expect(isApprovedPublicDemoIdentity(PUBLIC_DEMO_PROFILES.Islamabad)).toBe(true);
 
-    // Real name or real phone with synthetic email must still be rejected!
+    // Mismatched city + address (Karachi city with Lahore street address) must be rejected
+    expect(
+      isApprovedPublicDemoIdentity({
+        ...PUBLIC_DEMO_PROFILES.Lahore,
+        city: "Karachi",
+      }),
+    ).toBe(false);
+
+    // Unsupported city must be rejected
+    expect(
+      isApprovedPublicDemoIdentity({
+        ...PUBLIC_DEMO_PROFILES.Lahore,
+        city: "Quetta",
+      }),
+    ).toBe(false);
+
+    // Real name, phone, or address with synthetic email must still be rejected!
     expect(
       isApprovedPublicDemoIdentity({
         ...PUBLIC_DEMO_BUYER,
@@ -59,8 +81,8 @@ describe("Phase 5 strict public demo identity guard (Task 5.9 / T18)", () => {
     ).toBe(false);
   });
 
-  it("forces PUBLIC_DEMO_BUYER in strict public demo checkout even if stale/autofilled PII is present", () => {
-    const strictResolved = resolveCheckoutBuyerValues(true, {
+  it("synchronizes strict public demo buyer address with selected delivery city while stripping real PII", () => {
+    const karachiResolved = resolveCheckoutBuyerValues(true, {
       buyerName: "Real Visitor Name",
       buyerEmail: "real.visitor@gmail.com",
       buyerPhone: "0321-9876543",
@@ -68,8 +90,59 @@ describe("Phase 5 strict public demo identity guard (Task 5.9 / T18)", () => {
       city: "Karachi",
     });
 
-    expect(strictResolved).toEqual(PUBLIC_DEMO_BUYER);
-    expect(isApprovedPublicDemoIdentity(strictResolved)).toBe(true);
+    expect(karachiResolved).toEqual(PUBLIC_DEMO_PROFILES.Karachi);
+    expect(isApprovedPublicDemoIdentity(karachiResolved)).toBe(true);
+
+    const islamabadResolved = resolveCheckoutBuyerValues(true, {
+      buyerName: "Another Visitor",
+      city: "islamabad",
+    });
+    expect(islamabadResolved).toEqual(PUBLIC_DEMO_PROFILES.Islamabad);
+    expect(isApprovedPublicDemoIdentity(islamabadResolved)).toBe(true);
+
+    // Unsupported city safely falls back to Lahore fictional profile
+    expect(normalizeSupportedCity("Quetta")).toBe("Lahore");
+    expect(getPublicDemoBuyerForCity("Quetta")).toEqual(PUBLIC_DEMO_PROFILES.Lahore);
+  });
+
+  it("calculates WELCOME10 discount, city shipping fees, and PKR 7,000 free shipping threshold consistently", () => {
+    const coupon = {
+      code: "WELCOME10",
+      percentage: 10,
+      startsAt: "2025-01-01T00:00:00Z",
+      endsAt: null,
+      enabled: true,
+    };
+    const karachiRule = {
+      city: "Karachi",
+      feePkr: 250,
+      freeThresholdPkr: 7000,
+      estimatedDays: "3-4 business days",
+      enabled: true,
+    };
+
+    const belowThreshold = calculateOrderPricing({
+      lines: [{ variantId: "v1", unitPricePkr: 3200, qty: 2 }],
+      requestedCouponCode: "WELCOME10",
+      couponRule: coupon,
+      shippingRule: karachiRule,
+    });
+    expect(belowThreshold.subtotalPkr).toBe(6400);
+    expect(belowThreshold.discountPkr).toBe(640);
+    expect(belowThreshold.deliveryFeePkr).toBe(250);
+    expect(belowThreshold.totalPkr).toBe(6010);
+
+    const qualifiesFree = calculateOrderPricing({
+      lines: [{ variantId: "v1", unitPricePkr: 4000, qty: 2 }],
+      requestedCouponCode: "WELCOME10",
+      couponRule: coupon,
+      shippingRule: karachiRule,
+    });
+    expect(qualifiesFree.subtotalPkr).toBe(8000);
+    expect(qualifiesFree.discountPkr).toBe(800);
+    expect(qualifiesFree.discountedSubtotalPkr).toBe(7200);
+    expect(qualifiesFree.deliveryFeePkr).toBe(0);
+    expect(qualifiesFree.totalPkr).toBe(7200);
   });
 
   it("preserves editable customer details when strict public demo mode is disabled", () => {

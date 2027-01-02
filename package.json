@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:strict": "playwright test --config=playwright.strict.config.ts",
     "seed": "tsx scripts/seed-catalog.ts",
     "seed:sql": "tsx scripts/seed-catalog.ts --emit-sql",
     "media:placeholders": "tsx scripts/generate-placeholders.ts",

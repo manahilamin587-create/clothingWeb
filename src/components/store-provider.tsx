@@ -12,10 +12,13 @@ import {
 } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { QuoteConflict, QuotedLineItem } from "@/app/api/quote/route";
-import type { CouponEvaluation } from "@/lib/pricing";
+import type { CouponEvaluation, SupportedCity } from "@/lib/pricing";
+import { normalizeSupportedCity } from "@/lib/request-guard";
 
 const CART_STORAGE_KEY = "loom_cart_v1";
 const WISHLIST_STORAGE_KEY = "loom_wishlist_v1";
+const CITY_STORAGE_KEY = "loom_delivery_city_v1";
+const COUPON_STORAGE_KEY = "loom_coupon_code_v1";
 
 export interface RawBagItem {
   variantId: string;
@@ -135,6 +138,43 @@ function writeGuestWishlist(ids: string[]) {
   } catch {}
 }
 
+function readStoredCity(): SupportedCity {
+  if (typeof window === "undefined") return "Lahore";
+  try {
+    return normalizeSupportedCity(window.localStorage.getItem(CITY_STORAGE_KEY));
+  } catch {
+    return "Lahore";
+  }
+}
+
+function writeStoredCity(city: SupportedCity) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CITY_STORAGE_KEY, city);
+  } catch {}
+}
+
+function readStoredCoupon(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return (window.sessionStorage.getItem(COUPON_STORAGE_KEY) ?? "").trim();
+  } catch {
+    return "";
+  }
+}
+
+function writeStoredCoupon(code: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const trimmed = code.trim();
+    if (!trimmed) {
+      window.sessionStorage.removeItem(COUPON_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(COUPON_STORAGE_KEY, trimmed);
+    }
+  } catch {}
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<RawBagItem[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
@@ -154,18 +194,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const mergedForUserRef = useRef<string | null>(null);
   const triggerElRef = useRef<HTMLElement | null>(null);
   const itemsRef = useRef<RawBagItem[]>([]);
-  const cityRef = useRef(city);
+  const cityRef = useRef<SupportedCity>("Lahore");
   const couponRef = useRef(couponCode);
+  const quoteRequestSeqRef = useRef(0);
+  const quoteAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
   useEffect(() => {
-    cityRef.current = city;
+    cityRef.current = normalizeSupportedCity(city);
   }, [city]);
   useEffect(() => {
     couponRef.current = couponCode;
   }, [couponCode]);
+
+  useEffect(() => {
+    return () => {
+      quoteAbortRef.current?.abort();
+    };
+  }, []);
 
   const announce = useCallback((text: string) => {
     setAnnouncement("");
@@ -190,8 +238,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       couponCode?: string;
     }): Promise<ServerQuoteResponse | null> => {
       const targetItems = overrides?.items ?? itemsRef.current;
-      const targetCity = overrides?.city ?? cityRef.current;
+      const targetCity = normalizeSupportedCity(overrides?.city ?? cityRef.current);
       const targetCoupon = overrides?.couponCode ?? couponRef.current;
+
+      const reqSeq = ++quoteRequestSeqRef.current;
+      quoteAbortRef.current?.abort();
+      const controller = new AbortController();
+      quoteAbortRef.current = controller;
 
       setQuoteLoading(true);
       setQuoteError(null);
@@ -200,6 +253,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
+          signal: controller.signal,
           body: JSON.stringify({
             items: targetItems.map((item) => {
               const seen = seenPricesRef.current.get(item.variantId);
@@ -212,12 +266,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }),
         });
 
+        if (reqSeq !== quoteRequestSeqRef.current) {
+          return null;
+        }
+
         if (!res.ok) {
           setQuoteError("Unable to refresh prices and stock right now.");
           return null;
         }
 
         const data = (await res.json()) as ServerQuoteResponse;
+        if (reqSeq !== quoteRequestSeqRef.current) {
+          return null;
+        }
+
         // Record initial server prices for lines we haven't seen yet
         for (const line of data.lines) {
           if (
@@ -229,11 +291,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         setQuote(data);
         return data;
-      } catch {
-        setQuoteError("Network error while rechecking bag.");
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          err.name === "AbortError"
+        ) {
+          return null;
+        }
+        if (reqSeq === quoteRequestSeqRef.current) {
+          setQuoteError("Network error while rechecking bag.");
+        }
         return null;
       } finally {
-        setQuoteLoading(false);
+        if (reqSeq === quoteRequestSeqRef.current) {
+          setQuoteLoading(false);
+        }
       }
     },
     [],
@@ -244,6 +316,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let active = true;
     const supabase = createBrowserSupabaseClient();
 
+    const storedCity = readStoredCity();
+    const storedCoupon = readStoredCoupon();
+    cityRef.current = storedCity;
+    couponRef.current = storedCoupon;
+    queueMicrotask(() => {
+      if (!active) return;
+      setCityState(storedCity);
+      setCouponCodeState(storedCoupon);
+    });
+
     async function syncForUser(uid: string | null) {
       if (!active) return;
 
@@ -252,6 +334,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (mergedForUserRef.current !== null) {
           mergedForUserRef.current = null;
           seenPricesRef.current.clear();
+          itemsRef.current = [];
           setItems([]);
           setWishlistIds([]);
           setQuote(null);
@@ -266,7 +349,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setItems(guestItems);
         setWishlistIds(guestWish);
         if (guestItems.length > 0) {
-          void refreshQuote({ items: guestItems });
+          void refreshQuote({
+            items: guestItems,
+            city: cityRef.current,
+            couponCode: couponRef.current,
+          });
         }
         return;
       }
@@ -398,6 +485,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         writeGuestCart(nextItems);
       }
 
+      itemsRef.current = nextItems;
       setItems(nextItems);
       setLastRemoved(null);
       announce(`Added ${qty} ${label ?? "item"} to your bag.`);
@@ -440,6 +528,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (clamped === 0) {
         seenPricesRef.current.delete(variantId);
       }
+      itemsRef.current = nextItems;
       setItems(nextItems);
       announce(
         clamped === 0
@@ -518,7 +607,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       writeGuestCart([]);
     }
     seenPricesRef.current.clear();
+    itemsRef.current = [];
+    couponRef.current = "";
+    writeStoredCoupon("");
     setItems([]);
+    setCouponCodeState("");
     setQuote(null);
     setLastRemoved(null);
     announce("Cleared your shopping bag.");
@@ -570,16 +663,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setCity = useCallback(
     (nextCity: string) => {
-      setCityState(nextCity);
-      void refreshQuote({ city: nextCity });
+      const normalized = normalizeSupportedCity(nextCity);
+      if (normalized === cityRef.current) {
+        writeStoredCity(normalized);
+        return;
+      }
+      cityRef.current = normalized;
+      writeStoredCity(normalized);
+      setCityState(normalized);
+      void refreshQuote({ city: normalized });
     },
     [refreshQuote],
   );
 
   const setCouponCode = useCallback(
     (nextCode: string) => {
-      setCouponCodeState(nextCode);
-      void refreshQuote({ couponCode: nextCode });
+      const trimmed = nextCode.trim();
+      couponRef.current = trimmed;
+      writeStoredCoupon(trimmed);
+      setCouponCodeState(trimmed);
+      void refreshQuote({ couponCode: trimmed });
     },
     [refreshQuote],
   );

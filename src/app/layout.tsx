@@ -114,9 +114,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             {children}
           </main>
-          <Suspense fallback={<footer className="h-48 border-t border-hairline bg-cream" />}>
-            <SiteFooter />
-          </Suspense>
+          <div id="site-footer-sentinel">
+            <Suspense fallback={<footer className="h-48 border-t border-hairline bg-cream" />}>
+              <SiteFooter />
+            </Suspense>
+          </div>
           <MiniBagDrawer />
         </StoreProvider>
       </body>
